@@ -42,6 +42,16 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
 #hud .about{font-size:12px;line-height:1.45;color:var(--muted);margin:8px 0 0}
 #hudToggle{position:absolute;top:10px;right:10px;background:none;border:0;color:var(--muted);font:600 11px var(--mono);cursor:pointer;padding:4px}
 #hud.min .more{display:none}
+#hud .row.mode{align-items:center;margin-top:8px}
+#modeBtn{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;cursor:pointer}
+#modeBtn i{width:7px;height:7px;border-radius:50%;background:#8d96a6}
+#modeBtn.live i{background:#34d17a;box-shadow:0 0 0 0 rgba(52,209,122,.6);animation:livepulse 2s infinite}
+@keyframes livepulse{70%{box-shadow:0 0 0 6px rgba(52,209,122,0)}100%{box-shadow:0 0 0 0 rgba(52,209,122,0)}}
+@media (prefers-reduced-motion:reduce){#modeBtn.live i{animation:none}}
+#modeBtn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#credit,#hud .about a{color:var(--amber);font-family:var(--mono);font-size:10.5px;text-decoration:none}
+#credit:hover,#hud .about a:hover{text-decoration:underline}
+#hud .about a{font-size:inherit;font-family:inherit}
 #stop{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));background:var(--amber);color:var(--amber-ink);font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-radius:999px;box-shadow:0 6px 20px rgba(255,181,71,.35)}
 #bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;padding:6px;max-width:calc(100vw - 24px);overflow-x:auto}
 #bar button{flex:0 0 auto;background:transparent;border:1px solid transparent;color:var(--ink);font:600 12px var(--display);padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
@@ -155,10 +165,11 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   <button id="hudToggle" aria-expanded="true">hide</button>
   <h1>Tiny DFW <span class="code">KDFW</span></h1>
   <div class="row"><span>Dallas <b id="clock">--:--</b></span><span id="sky">--</span></div>
+  <div class="row mode"><button id="modeBtn" type="button" title="Switch between live and simulated traffic"><i></i><span id="modeV">Simulated</span></button><a id="credit" href="https://adsb.fi/" target="_blank" rel="noopener" hidden>Live data: adsb.fi</a></div>
   <div class="more">
-    <div class="row"><span>Airborne <b id="nAir">0</b></span><span>Taxiing <b id="nTaxi">0</b></span><span>At gates <b id="nGate">0</b></span></div>
+    <div class="row"><span>Airborne <b id="nAir">0</b></span><span>Taxiing <b id="nTaxi">0</b></span><span><span id="nGateK">At gates</span> <b id="nGate">0</b></span></div>
     <div id="atis"></div>
-    <p class="about">A tiny model of DFW: five terminals on the Skylink loop and seven runways. Traffic is simulated for now. Tap anything.</p>
+    <p class="about">A tiny model of DFW: five terminals on the Skylink loop and seven runways. Planes are live from <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a> when the feed is up, and simulated when it isn't. Tap anything.</p>
   </div>
 </section>
 
@@ -183,7 +194,7 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
     <div class="nums">
       <div><span>Alt</span><b id="sAlt">0</b></div>
       <div><span>Speed</span><b id="sSpd">0</b></div>
-      <div><span>Gate</span><b id="sGate">--</b></div>
+      <div><span id="sGateK">Gate</span><b id="sGate">--</b></div>
     </div>
     <div class="acts">
       <button id="sFollow">Follow</button>
@@ -449,7 +460,7 @@ function summonStorm(){
 }
 
 // ---------- simulation ----------
-let simT=0, timeScale=4, depTimer=8, arrTimer=4;
+let simT=0, timeScale=4, depTimer=8, arrTimer=4, MODE='sim';
 function canPass(p,rw){
   if(groundStop)return false;
   for(const q of planes){if(q!==p&&q.roll===rw)return false;}
@@ -531,12 +542,13 @@ function step(dt){
   if(storm){
     storm.x+=storm.vx*dt;
     const dist=Math.hypot(storm.x-0,storm.y+800);
-    const was=groundStop;groundStop=dist<storm.r+3200;
+    const was=groundStop;groundStop=MODE==='sim'&&dist<storm.r+3200;
     if(groundStop&&!was)toast('Ground stop. Departures are holding short.');
     if(!groundStop&&was)toast('Storm has passed. Departures are rolling again.');
     if(storm.x>17000){storm=null;groundStop=false;}
   }
-  // spawns
+  // spawns (simulated traffic only; live planes move in liveStep)
+  if(MODE==='sim'){
   depTimer-=dt;arrTimer-=dt;
   if(depTimer<=0){depTimer=rnd(38,60);
     const ready=planes.filter(p=>p.dir==='park'&&p.timer<=0);
@@ -547,6 +559,7 @@ function step(dt){
     if(groundStop&&storm&&p.dir==='arr'&&p.ga!==storm.id&&p.alt>150){const nx=p.nodes[p.i+1];if(nx&&nx.land)goAround(p);}
     advance(p,dt);
   }
+  }
   // skylink
   for(const tr of trains){
     let near=1e9;for(const st of SKY.stations){let dd=Math.abs(((tr.d-st)%SKY.L+SKY.L)%SKY.L);dd=Math.min(dd,SKY.L-dd);near=Math.min(near,dd);}
@@ -555,6 +568,137 @@ function step(dt){
 }
 // warm up so the field is busy on first paint
 for(let i=0;i<900;i++)step(1);
+
+const simPlanes=planes;
+
+// ---------- live traffic (ADS-B from adsb.fi via /api/planes) ----------
+// The map is schematic, so real positions go through a piecewise mapping that pins the
+// runways to their drawn spots and stretches the terminal area to match the drawing.
+let livePref='auto';
+try{if(new URLSearchParams(location.search).get('traffic')==='sim')livePref='sim';}catch(e){}
+const LONP=[[-97.05474,-2700],[-97.05083,-1900],[-97.0404,0],[-97.02998,1900],[-97.02607,2700],[-97.00984,4500]];
+const LATP=[[32.8790,1300],[32.8903,800],[32.8978,-800],[32.9058,-2400],[32.9158,-2800]];
+function pwl(v,P,slope){
+  const n=P.length-1;
+  if(v<=P[0][0])return P[0][1]+(v-P[0][0])*slope;
+  if(v>=P[n][0])return P[n][1]+(v-P[n][0])*slope;
+  for(let i=0;i<n;i++){if(v<=P[i+1][0]){const t=(v-P[i][0])/(P[i+1][0]-P[i][0]);return lerp(P[i][1],P[i+1][1],t);}}
+  return P[n][1];
+}
+function geo(lat,lon){
+  const x=pwl(lon,LONP,93400);
+  const yRun=-2800-(lat-32.9158)*111000;           // true scale: runways line up
+  const yTerm=pwl(lat,LATP,-111000);                 // stretched to the drawn terminals
+  const w=1-clamp((Math.abs(x)-1300)/500,0,1);       // terminal area between the inner runways
+  const ws=w*w*(3-2*w);
+  const e=clamp((x-3500)/500,0,1);                   // 17L is drawn further north than it really sits
+  return [x,lerp(yRun,yTerm,ws)-1440*e*e*(3-2*e)];
+}
+const LIVE=new Map();let liveArr=[],liveFail=0,liveSeen=false,liveAt=0;
+const GENERIC={c:'',n:'',body:'#e3e6eb',tail:'#8d96a6',str:'#8d96a6',generic:1};
+const EXTRA={};
+for(const[c,n,body,tail,str]of[
+  ['SWA','Southwest','#304cb2','#304cb2','#ffbf27'],['SKW','SkyWest','#eef0f5','#1d3c78','#8a93a3'],['RPA','Republic','#eef0f5','#0d2b70','#2f77d6'],
+  ['JBU','JetBlue','#f4f4f4','#0033a0','#0033a0'],['FDX','FedEx','#f4f4f4','#4d148c','#ff6600'],['UPS','UPS','#5a3b20','#5a3b20','#ffb500'],
+  ['AAY','Allegiant','#f4f4f4','#f5a800','#0b2e6b'],['SCX','Sun Country','#f4f4f4','#f26522','#1b2a4a'],['VOI','Volaris','#f4f4f4','#a12a8b','#a12a8b'],
+  ['VIV','Viva','#f4f4f4','#00a650','#00a650'],['WJA','WestJet','#f4f4f4','#0a8a8a','#0a8a8a'],['GTI','Atlas Air','#f4f4f4','#0b2e6b','#c8102e'],
+  ['ABX','ABX Air','#eef0f5','#c8102e','#c8102e'],['ASH','Mesa','#eef0f5','#0d2b70','#2f77d6'],['EJA','NetJets','#f4f4f4','#1a1a1a','#8a93a3'],
+  ['CKS','Kalitta','#f4f4f4','#c8102e','#c8102e'],['MXY','Breeze','#f4f4f4','#0b2e6b','#64c8f0'],['AVA','Avianca','#f4f4f4','#d81e2b','#d81e2b'],
+  ['CMP','Copa','#f4f4f4','#0b2e6b','#c49a2c'],['VXP','Avelo','#f4f4f4','#5b2a86','#f2b705'],['AFR','Air France','#f4f4f4','#0b2e6b','#d81e2b'],
+  ['IBE','Iberia','#f4f4f4','#d81e2b','#f2b705'],['KLM','KLM','#00a1de','#00a1de','#ffffff'],['ACA','Air Canada','#f4f4f4','#161616','#d22630']])
+  EXTRA[c]={c,n,body,tail,str,extra:1};
+const TMAP={A19N:'A319',A319:'A319',A20N:'A320',A320:'A320',A21N:'A321',A321:'A321',BCS1:'A319',BCS3:'A320',
+  B733:'B738',B734:'B738',B735:'A319',B736:'A319',B737:'B738',B738:'B738',B739:'B739',B37M:'B38M',B38M:'B38M',B39M:'B739',B3XM:'B739',
+  B752:'A321',B753:'A321',B712:'A319',MD82:'A320',MD83:'A320',MD88:'A320',MD90:'A321',
+  B762:'B788',B763:'B788',B764:'B788',B788:'B788',B789:'B789',B78X:'B789',B772:'B772',B77L:'B772',B773:'B77W',B77W:'B77W',B744:'B77W',B748:'B77W',
+  A306:'B788',A332:'A359',A333:'A359',A339:'A359',A359:'A359',A35K:'A359',A388:'B77W',MD11:'B77W',DC10:'B772',
+  E170:'E175',E75L:'E175',E75S:'E175',E175:'E175',E190:'E175',E195:'E175',E290:'E175',E295:'E175',
+  CRJ2:'CRJ9',CRJ7:'CRJ9',CRJ9:'CRJ9',CRJX:'CRJ9',B722:'B727',B727:'B727'};
+const SMALL={L:11,W:13,e:1},BIZ={L:19,W:18,e:2,te:1},HELI={L:13,W:12,e:1};
+function liveType(t,cat){
+  if(TMAP[t])return TYPES[TMAP[t]];
+  if(cat==='A7')return HELI;
+  if(cat==='A5'||cat==='A4')return TYPES.B788;
+  if(cat==='A3')return TYPES.A320;
+  if(cat==='A2')return BIZ;
+  return SMALL;
+}
+function liveAirline(cs){
+  const c=cs.slice(0,3).toUpperCase();
+  if(!/^[A-Z]{3}\d/.test(cs.toUpperCase()))return GENERIC;
+  if(c==='JIA'||c==='PDT'||c==='ENY')return AL.ENY;
+  return AL[c]||EXTRA[c]||GENERIC;
+}
+function liveFixPos(p,now){
+  const t=Math.min(25,Math.max(0,now-p.fix));
+  let lat=p.lat,lon=p.lon;
+  if(p.trk!=null&&p.gs>2){const d=p.gs*.5144*t,r=p.trk*Math.PI/180;lat+=d*Math.cos(r)/111000;lon+=d*Math.sin(r)/(111000*Math.cos(lat*Math.PI/180));}
+  return [lat,lon];
+}
+function liveClassify(p){
+  const ft=p.altT;
+  if(p.gnd||ft<60){
+    p.alt=0;
+    if(p.gs<3){p.dir='park';p.ph='Stopped on the ground';}
+    else if(p.gs>45){p.dir='live';p.ph='Rolling on the runway';}
+    else{p.dir='live';p.ph='Taxiing';}
+    return;
+  }
+  const r=Math.hypot(p.x,p.y+650);
+  if(p.vr<-300){p.dir=(ft<9000&&r<30000)?'arr':'live';p.ph=ft<3000&&r<16000?'On approach':'Descending';}
+  else if(p.vr>300){p.dir=(ft<12000&&r<30000)?'dep':'live';p.ph='Climbing';}
+  else{p.dir='live';p.ph='Level at '+Math.round((p.msl||0)/100)*100+' ft';}
+}
+function ingest(data){
+  const now=performance.now()/1000;
+  for(const a of data.ac||[]){
+    let p=LIVE.get(a.hex),isNew=!p;
+    if(isNew){p={id:++uid,live:1,hex:a.hex,x:0,y:0,hdg:-Math.PI/2,cx:0,cy:0,alt:0,altT:0,v:0,dir:'live',ph:'',gate:null,city:'',i:0,nodes:null};LIVE.set(a.hex,p);}
+    const before=isNew?null:[p.x,p.y];
+    p.cs=(a.cs||a.r||a.hex).toUpperCase();p.al=liveAirline(a.cs||'');p.T=liveType(a.t,a.cat);
+    p.type=a.t||'';p.r=a.r||'';p.desc=a.desc||'';p.op=a.op||'';
+    p.lat=a.lat;p.lon=a.lon;p.fix=now-(a.age||0);p.gs=a.gs||0;p.trk=a.trk;p.vr=a.vr||0;p.gnd=!!a.gnd;p.msl=a.alt;
+    p.altT=a.gnd?0:Math.max(0,(a.alt==null?2000:a.alt)-607);p.v=p.gs*.5144;p.seen=now;
+    const[lat,lon]=liveFixPos(p,now),[x,y]=geo(lat,lon);
+    if(isNew){p.x=x;p.y=y;p.alt=p.altT;}else{p.cx=before[0]-x;p.cy=before[1]-y;if(Math.hypot(p.cx,p.cy)>3000){p.cx=p.cy=0;}}
+    if(p.trk!=null){const[x2,y2]=geo(lat+40*Math.cos(p.trk*Math.PI/180)/111000,lon+40*Math.sin(p.trk*Math.PI/180)/93400);p.hdgT=Math.atan2(y2-y,x2-x);if(isNew)p.hdg=p.hdgT;}
+    if(!isNew)liveClassify(p);else{p.x=x;p.y=y;liveClassify(p);}
+  }
+  for(const[k,p]of LIVE)if(now-p.seen>45)LIVE.delete(k);
+  liveArr=[...LIVE.values()];
+  if(MODE==='live')planes=liveArr;
+}
+function liveStep(dt){
+  if(MODE!=='live')return;
+  const now=performance.now()/1000,k=Math.exp(-dt/1.6);
+  for(const p of liveArr){
+    const[lat,lon]=liveFixPos(p,now),[x,y]=geo(lat,lon);
+    p.cx*=k;p.cy*=k;p.x=x+p.cx;p.y=y+p.cy;
+    if(p.hdgT!=null){let d=p.hdgT-p.hdg;d=Math.atan2(Math.sin(d),Math.cos(d));p.hdg+=d*Math.min(1,dt*2.5);}
+    let target=p.altT;if(!p.gnd&&p.altT>=60)target=Math.max(0,p.altT+p.vr*Math.min(20,now-p.fix)/60);
+    p.alt=p.dir==='park'||p.gnd?0:lerp(p.alt,target,Math.min(1,dt*1.5));
+  }
+}
+function setMode(m){
+  if(livePref==='sim')m='sim';
+  if(m===MODE){updateModeUI();return;}
+  MODE=m;planes=m==='live'?liveArr:simPlanes;
+  if(selected&&!planes.includes(selected))closeStrip();
+  if(follow&&!planes.includes(follow))follow=null;
+  if(typeof updateModeUI==='function')updateModeUI();
+  if(m==='live'&&!liveSeen){liveSeen=true;toast('Showing live planes around DFW');}
+}
+let polling=false;
+async function pollLive(){
+  if(polling||document.hidden||livePref==='sim')return;polling=true;
+  try{
+    const r=await fetch('/api/planes',{headers:{accept:'application/json'}});
+    const j=await r.json();
+    if(j&&j.ok){liveFail=0;liveAt=Date.now();ingest(j);setMode(liveArr.length?'live':'sim');}
+    else if(++liveFail>=2)setMode('sim');
+  }catch(e){if(++liveFail>=2)setMode('sim');}
+  polling=false;
+}
 
 // ---------- daylight ----------
 let lightMode='live';
@@ -876,15 +1020,28 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;toast
 function hideSheets(){$('stripWrap').hidden=true;$('infoWrap').hidden=true;$('log').hidden=true;}
 function openStrip(p){
   hideSheets();selected=p;$('stripWrap').hidden=false;
-  const first=!LOG[p.al.c];LOG[p.al.c]=1;saveLog();refreshLog();
+  const loggable=!!AL[p.al.c]&&!p.al.extra;
+  const first=loggable&&!LOG[p.al.c];if(loggable){LOG[p.al.c]=1;saveLog();refreshLog();}
+  $('sLogged').hidden=!loggable;
   if(first)toast((p.al.rare?'Rare! ':'')+'Logged '+p.al.n+' · '+logCount()+'/'+AIRLINES.length);
-  $('sLogged').hidden=false;$('sTag').style.background=p.al.tail==='#f7f7f7'?p.al.str:p.al.tail;
+  $('sTag').style.background=p.al.tail==='#f7f7f7'?p.al.str:p.al.tail;
   updateStrip();
 }
 function closeStrip(){selected=null;$('stripWrap').hidden=true;$('sFollow').classList.remove('on');}
 function updateStrip(){
   const p=selected;if(!p)return;
   $('sCall').textContent=p.cs;
+  if(p.live){
+    $('sAl').textContent=(p.al.generic?(p.op||'Aircraft'):p.al.n)+(p.type?' · '+p.type:'');
+    $('sRoute').textContent=p.desc||'Live ADS-B';
+    $('sPhase').textContent=p.ph;
+    $('sAlt').textContent=p.alt>5&&p.msl!=null?Math.round(p.msl/100)*100+' ft':'Ground';
+    $('sSpd').textContent=Math.round(p.gs)+' kt';
+    $('sGateK').textContent='Reg';$('sGate').textContent=p.r||'--';
+    $('sFollow').classList.toggle('on',follow===p);$('sFollow').textContent=follow===p?'Following':'Follow';
+    return;
+  }
+  $('sGateK').textContent='Gate';
   $('sAl').textContent=p.al.n+' · '+p.type;
   const city=p.city;
   $('sRoute').textContent=p.dir==='arr'?city+' → DFW':(p.dir==='dep'?'DFW → '+city:'Parked at DFW');
@@ -907,11 +1064,31 @@ $('bLog').onclick=()=>{const open=$('log').hidden;hideSheets();selected=null;$('
 $('logClose').onclick=()=>{$('log').hidden=true;};
 $('bStorm').onclick=()=>{if(storm){toast('A storm is already on its way');return;}summonStorm();};
 $('bLight').onclick=()=>{lightMode={live:'day',day:'night',night:'live'}[lightMode];$('lightV').textContent={live:'Live',day:'Day',night:'Night'}[lightMode];};
-$('bSpeed').onclick=()=>{timeScale={1:4,4:12,12:1}[timeScale];$('speedV').textContent=timeScale+'×';};
+$('bSpeed').onclick=()=>{timeScale={1:4,4:12,12:1}[timeScale];$('speedV').textContent=timeScale+'×';if(MODE==='live')toast('Live planes always move in real time');};
 $('bHome').onclick=()=>{follow=null;home();};
 $('hudToggle').onclick=()=>{const h=$('hud');h.classList.toggle('min');const min=h.classList.contains('min');$('hudToggle').textContent=min?'more':'hide';$('hudToggle').setAttribute('aria-expanded',String(!min));};
 if(window.innerWidth<640){$('hud').classList.add('min');$('hudToggle').textContent='more';$('hudToggle').setAttribute('aria-expanded','false');}
-$('atis').innerHTML='<span class="k">ATIS</span> South flow · landing <span class="k">17C 18R</span> · departing <span class="k">17R 18L</span> · simulated traffic';
+function updateModeUI(){
+  const live=MODE==='live';
+  $('modeBtn').classList.toggle('live',live);
+  $('modeV').textContent=live?'Live':'Simulated';
+  $('modeBtn').setAttribute('aria-label',live?'Showing live traffic. Switch to simulated':'Showing simulated traffic. Switch to live');
+  $('credit').hidden=!live;
+  $('nGateK').textContent=live?'Parked':'At gates';
+  $('atis').innerHTML=live
+    ?'<span class="k">LIVE</span> Real planes within 25 NM from ADS-B, via <a href="https://adsb.fi/" target="_blank" rel="noopener" style="color:inherit">adsb.fi</a> · map is a sketch, so spots are approximate'
+    :'<span class="k">ATIS</span> South flow · landing <span class="k">17C 18R</span> · departing <span class="k">17R 18L</span> · simulated traffic';
+}
+$('modeBtn').onclick=()=>{
+  if(livePref==='sim'){livePref='auto';toast('Looking for live planes…');pollLive();}
+  else if(MODE==='sim'){toast('The live feed is quiet right now, so these planes are simulated');pollLive();}
+  else{livePref='sim';setMode('sim');toast('Switched to simulated traffic. Tap again for live');}
+  updateModeUI();
+};
+try{const q=new URLSearchParams(location.search).get('light');if(q==='day'||q==='night'){lightMode=q;$('lightV').textContent=q==='day'?'Day':'Night';}}catch(e){}
+updateModeUI();
+pollLive();setInterval(pollLive,10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollLive();});
 
 function hitTest(sx,sy){
   // planes first (screen-space distance)
@@ -957,6 +1134,7 @@ let last=performance.now(),hudT=0;
 function frame(now){
   const rdt=Math.min(.1,(now-last)/1000);last=now;
   const sdt=rdt*timeScale;const n=Math.ceil(sdt/0.5);for(let i=0;i<n;i++)step(sdt/n);
+  liveStep(rdt);
   if(follow){if(!planes.includes(follow))follow=null;else{const off=follow.alt>5?Math.min(260,follow.alt*.06):0;cam.x=lerp(cam.x,follow.x,.12);cam.y=lerp(cam.y,follow.y-off,.12);}}
   cam.x=clamp(cam.x,-8000,8000);cam.y=clamp(cam.y,-9000,6500);
   render(now/1000,rdt);
