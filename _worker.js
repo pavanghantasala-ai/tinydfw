@@ -83,11 +83,12 @@ function pickText(out) {
   return t.slice(0, 2000);
 }
 
-// ---------- live traffic (airplanes.live API) ----------
-// airplanes.live: free, non-commercial use, at most 1 request a second, no key.
-// We fetch once every few seconds per Cloudflare location and share the answer with
-// every visitor through the edge cache, and the site credits airplanes.live with a link.
-const FEED = 'https://api.airplanes.live/v2/point/32.8972/-97.0377/25';
+// ---------- live traffic (adsb.lol API) ----------
+// adsb.lol: open data under the ODbL, no key needed for a few hundred requests a day per IP.
+// We fetch at most once every few seconds per Cloudflare location and share the answer with
+// every visitor through the edge cache; the site credits adsb.lol and the ODbL with links.
+const FEED = 'https://api.adsb.lol/v2/point/32.8972/-97.0377/25';
+let downUntil = 0, lastWhy = ''; // after a failure, stop asking for a minute
 const FEED_TTL = 8; // seconds
 let memo = null; // { at, body }
 let inflight = null;
@@ -121,7 +122,7 @@ async function pullFeed() {
   const r = await fetch(FEED, { headers: { accept: 'application/json' } });
   if (!r.ok) { const t = await r.text(); const m = t.match(/<title>([^<]*)<\/title>/i); const c = t.match(/(Error|error code)[^0-9]{0,20}(\d{4})/); throw new Error('feed ' + r.status + ' ' + (m ? m[1] : '') + ' ' + (c ? c[2] : '') + ' ' + (r.headers.get('server') || '')); }
   const data = await r.json();
-  return JSON.stringify({ ok: true, src: 'airplanes.live', now: typeof data.now === 'number' ? data.now : Date.now(), ac: trimFeed(data) });
+  return JSON.stringify({ ok: true, src: 'adsb.lol', now: typeof data.now === 'number' ? data.now : Date.now(), ac: trimFeed(data) });
 }
 
 async function planes(request, ctx) {
@@ -130,7 +131,7 @@ async function planes(request, ctx) {
   const fresh = memo && Date.now() - memo.at < FEED_TTL * 1000;
   if (fresh) return new Response(memo.body, { headers });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://tinydfw.com/__edge/planes-v2');
+  const key = new Request('https://tinydfw.com/__edge/planes-v3');
   if (cache) {
     try {
       const hit = await cache.match(key);
@@ -138,6 +139,7 @@ async function planes(request, ctx) {
     } catch (e) {}
   }
   try {
+    if (Date.now() < downUntil) throw new Error(lastWhy || 'feed down');
     if (!inflight) inflight = pullFeed().finally(() => { inflight = null; });
     const body = await inflight;
     memo = { at: Date.now(), body };
@@ -147,8 +149,9 @@ async function planes(request, ctx) {
     }
     return new Response(body, { headers });
   } catch (e) {
+    if (Date.now() >= downUntil) { downUntil = Date.now() + 60_000; lastWhy = String(e && e.message || e).slice(0, 120); }
     if (memo && Date.now() - memo.at < 120_000) return new Response(memo.body, { headers });
-    return new Response(JSON.stringify({ ok: false, src: 'airplanes.live', ac: [], why: String(e && e.message || e).slice(0, 120) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    return new Response(JSON.stringify({ ok: false, src: 'adsb.lol', ac: [], why: String(e && e.message || e).slice(0, 120) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   }
 }
 

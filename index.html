@@ -165,11 +165,11 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   <button id="hudToggle" aria-expanded="true">hide</button>
   <h1>Tiny DFW <span class="code">KDFW</span></h1>
   <div class="row"><span>Dallas <b id="clock">--:--</b></span><span id="sky">--</span></div>
-  <div class="row mode"><button id="modeBtn" type="button" title="Switch between live and simulated traffic"><i></i><span id="modeV">Simulated</span></button><a id="credit" href="https://airplanes.live/" target="_blank" rel="noopener" hidden>Live data: airplanes.live</a></div>
+  <div class="row mode"><button id="modeBtn" type="button" title="Switch between live and simulated traffic"><i></i><span id="modeV">Simulated</span></button><a id="credit" href="https://adsb.lol/" target="_blank" rel="noopener" hidden>Live data: adsb.lol</a></div>
   <div class="more">
     <div class="row"><span>Airborne <b id="nAir">0</b></span><span>Taxiing <b id="nTaxi">0</b></span><span><span id="nGateK">At gates</span> <b id="nGate">0</b></span></div>
     <div id="atis"></div>
-    <p class="about">A tiny model of DFW: five terminals on the Skylink loop and seven runways. Planes are live from <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a> when the feed is up, and simulated when it isn't. Tap anything.</p>
+    <p class="about">A tiny model of DFW: five terminals on the Skylink loop and seven runways. Planes are live from <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (open data, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>) when the feed is up, and simulated when it isn't. Tap anything.</p>
   </div>
 </section>
 
@@ -571,7 +571,7 @@ for(let i=0;i<900;i++)step(1);
 
 const simPlanes=planes;
 
-// ---------- live traffic (ADS-B from airplanes.live) ----------
+// ---------- live traffic (ADS-B from adsb.lol, open data under the ODbL) ----------
 // The map is schematic, so real positions go through a piecewise mapping that pins the
 // runways to their drawn spots and stretches the terminal area to match the drawing.
 let livePref='auto';
@@ -688,8 +688,8 @@ function setMode(m){
   if(typeof updateModeUI==='function')updateModeUI();
   if(m==='live'&&!liveSeen){liveSeen=true;toast('Showing live planes around DFW');}
 }
-// Live positions come from airplanes.live (free, non-commercial) through the site's own
-// /api/planes, which caches the feed at the edge so visitors share one upstream request.
+// Live positions come from adsb.lol (ODbL open data) through the site's own /api/planes,
+// which caches the feed at the edge so visitors share one upstream request.
 function trimFeed(list){
   const out=[];
   for(const a of Array.isArray(list)?list:[]){
@@ -703,11 +703,11 @@ function trimFeed(list){
   }
   return out;
 }
-const DIRECT='https://api.airplanes.live/v2/point/32.8972/-97.0377/25';
+const DIRECT='https://api.adsb.lol/v2/point/32.8972/-97.0377/25';
 let via='';
 async function getFeed(){
-  // Ask the site's own edge cache first; if the feed won't answer it, ask airplanes.live
-  // from this browser (one request every 10 seconds per visitor, under its 1 a second limit).
+  // Ask the site's own edge cache first; if the feed won't answer it, ask adsb.lol
+  // from this browser (one request every 15 seconds per visitor).
   if(via!=='direct'){
     try{const r=await fetch('/api/planes',{headers:{accept:'application/json'}});const j=await r.json();if(j&&j.ok){via='edge';return j;}}catch(e){}
   }
@@ -1104,7 +1104,7 @@ function updateModeUI(){
   $('credit').hidden=!live;
   $('nGateK').textContent=live?'Parked':'At gates';
   $('atis').innerHTML=live
-    ?'<span class="k">LIVE</span> Real planes within 25 NM from ADS-B, via <a href="https://airplanes.live/" target="_blank" rel="noopener" style="color:inherit">airplanes.live</a> · map is a sketch, so spots are approximate'
+    ?'<span class="k">LIVE</span> Real planes within 25 NM from ADS-B, via <a href="https://adsb.lol/" target="_blank" rel="noopener" style="color:inherit">adsb.lol</a> · map is a sketch, so spots are approximate'
     :'<span class="k">ATIS</span> South flow · landing <span class="k">17C 18R</span> · departing <span class="k">17R 18L</span> · simulated traffic';
 }
 $('modeBtn').onclick=()=>{
@@ -1115,7 +1115,7 @@ $('modeBtn').onclick=()=>{
 };
 try{const q=new URLSearchParams(location.search).get('light');if(q==='day'||q==='night'){lightMode=q;$('lightV').textContent=q==='day'?'Day':'Night';}}catch(e){}
 updateModeUI();
-pollLive();setInterval(pollLive,10000);
+pollLive();setInterval(pollLive,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollLive();});
 
 function hitTest(sx,sy){
