@@ -13,3 +13,12 @@ The traffic is simulated for now. Planned next steps:
 ## Deploy
 
 It's a static site, so any static host works. tinydfw.com runs on Cloudflare Pages.
+
+## Ask the tower (visitor Q&A)
+
+`_worker.js` runs the site in Cloudflare Pages advanced mode. `/api/chat` answers visitor questions with
+Workers AI (`@cf/zai-org/glm-4.7-flash`, falling back to `@cf/mistralai/mistral-small-3.1-24b-instruct`).
+It needs a Workers AI binding named `AI` on the Pages project. No API keys are stored here.
+
+Limits: 8 questions per minute per visitor (best effort), replies capped at 320 tokens, the last 6 turns
+sent as context, and the free Workers AI daily allowance (hard capped on the Free plan).

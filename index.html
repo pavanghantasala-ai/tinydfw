@@ -51,6 +51,20 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
 #bar button.storm{color:#ffd9a0}
 #bar button.storm::first-letter{text-transform:uppercase}
 @media (max-width:480px){#bar{gap:2px;padding:4px}#bar button{padding:8px 8px;font-size:11.5px}#bar .wide{display:none}}
+/* ask the tower (visitor Q&A) */
+#ask{padding:12px 14px;display:flex;flex-direction:column;gap:10px;max-height:min(64vh,540px)}
+#ask h2{margin:0;font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#ask h2 span{font:500 11px var(--mono);color:var(--amber);letter-spacing:.06em;text-transform:uppercase}
+#askLog{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:60px}
+#askLog .m{font-size:13px;line-height:1.45;padding:8px 10px;border-radius:10px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+#askLog .u{align-self:flex-end;background:var(--amber);color:var(--amber-ink)}
+#askLog .a{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+#askLog .a.err{color:var(--muted)}
+#askForm{display:flex;gap:8px}
+#askIn{flex:1;min-width:0;font:500 14px var(--display);background:rgba(0,0,0,.25);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+#askIn:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+#ask .fine{margin:0;font:500 10.5px var(--mono);color:var(--muted)}
+#bar button.ask{color:var(--amber)}
 /* flight strip */
 .sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:min(420px,calc(100vw - 24px))}
 #strip{background:var(--strip);color:var(--strip-ink);border-radius:6px;box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden;font-family:var(--mono)}
@@ -120,6 +134,7 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   <button id="bLight">Light<span class="v" id="lightV">Live</span></button>
   <button id="bSpeed">Speed<span class="v" id="speedV">4×</span></button>
   <button id="bHome">Recenter</button>
+  <button id="bAsk" class="ask">Ask the tower</button>
 </nav>
 
 <div id="stripWrap" class="sheet" hidden>
@@ -155,6 +170,18 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   <p>Tap a plane to log its airline. Some only show up once in a while.</p>
   <ul id="logList"></ul>
   <div style="margin-top:12px"><button class="btn" id="logClose">Close</button></div>
+</div>
+
+<div id="askWrap" class="sheet glass" hidden>
+  <div id="ask" role="dialog" aria-label="Ask the tower">
+    <h2>Ask the tower <span>AI · beta</span></h2>
+    <div id="askLog" aria-live="polite"><div class="m a">Hi! Ask me anything about DFW or Tiny DFW: terminals, Skylink, runways, airlines, getting around.</div></div>
+    <form id="askForm" autocomplete="off">
+      <input id="askIn" maxlength="400" placeholder="Where do Qantas flights leave from?" aria-label="Your question">
+      <button class="btn primary" id="askGo" type="submit">Ask</button>
+    </form>
+    <p class="fine">AI answers can be wrong. Check flight times and gates with your airline.</p>
+  </div>
 </div>
 
 <div id="toast" class="glass">Drag to pan · pinch to zoom · tap a plane to log it</div>
@@ -902,5 +929,31 @@ requestAnimationFrame(frame);
 })();
 </script>
 
+
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const wrap=$('askWrap'), log=$('askLog'), form=$('askForm'), inp=$('askIn'), go=$('askGo');
+const hist=[]; let busy=false;
+function add(cls,text){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+function open(v){wrap.hidden=!v;if(v){['log','stripWrap','infoWrap'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});setTimeout(()=>inp.focus(),30);}}
+$('bAsk').addEventListener('click',()=>open(wrap.hidden));
+addEventListener('keydown',e=>{if(e.key==='Escape')open(false);});
+['bLog'].forEach(id=>{const b=$(id);if(b)b.addEventListener('click',()=>open(false));});
+form.addEventListener('submit',async e=>{
+  e.preventDefault(); const q=inp.value.trim(); if(!q||busy) return;
+  busy=true; go.disabled=true; inp.value=''; add('u',q); hist.push({role:'user',content:q});
+  const wait=add('a','…');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:hist.slice(-6)})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.reply){wait.textContent=j.reply;hist.push({role:'assistant',content:j.reply});}
+    else{wait.textContent=j.error||'The tower is busy right now. Try again in a bit.';wait.classList.add('err');hist.pop();}
+  }catch(err){wait.textContent='Could not reach the tower. Check your connection and try again.';wait.classList.add('err');hist.pop();}
+  busy=false; go.disabled=false; log.scrollTop=log.scrollHeight;
+});
+})();
+</script>
 </body>
 </html>
