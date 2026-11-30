@@ -118,11 +118,43 @@ function trimFeed(data) {
   return out;
 }
 
+// OpenSky Network: anonymous access is allowed, newest positions only, a daily credit budget.
+const OPENSKY = 'https://opensky-network.org/api/states/all?lamin=32.48&lomin=-97.54&lamax=33.31&lomax=-96.54&extended=1';
+const OS_CAT = { 2: 'A1', 3: 'A2', 4: 'A3', 5: 'A4', 6: 'A5', 7: 'A6', 8: 'A7' };
+function trimOpenSky(data) {
+  const out = [], now = (data && data.time) || Date.now() / 1000;
+  for (const v of (data && Array.isArray(data.states)) ? data.states : []) {
+    if (typeof v[6] !== 'number' || typeof v[5] !== 'number') continue;
+    const age = typeof v[3] === 'number' ? Math.max(0, now - v[3]) : 0;
+    if (age > 60) continue;
+    out.push({
+      hex: String(v[0] || '').slice(0, 8), cs: String(v[1] || '').trim().slice(0, 10), r: '', t: '', desc: '',
+      cat: OS_CAT[v[17]] || '', lat: v[6], lon: v[5],
+      alt: v[8] ? 0 : (typeof v[7] === 'number' ? Math.round(v[7] * 3.28084) : null), gnd: v[8] ? 1 : 0,
+      gs: typeof v[9] === 'number' ? v[9] * 1.94384 : 0, trk: typeof v[10] === 'number' ? v[10] : null,
+      vr: typeof v[11] === 'number' ? Math.round(v[11] * 196.85) : 0, age,
+    });
+  }
+  return out;
+}
+
+async function getJson(url) {
+  const r = await fetch(url, { headers: { accept: 'application/json' } });
+  if (!r.ok) throw new Error(new URL(url).hostname + ' ' + r.status + ' ' + (r.headers.get('server') || ''));
+  return r.json();
+}
+
 async function pullFeed() {
-  const r = await fetch(FEED, { headers: { accept: 'application/json' } });
-  if (!r.ok) { const t = await r.text(); const m = t.match(/<title>([^<]*)<\/title>/i); const c = t.match(/(Error|error code)[^0-9]{0,20}(\d{4})/); throw new Error('feed ' + r.status + ' ' + (m ? m[1] : '') + ' ' + (c ? c[2] : '') + ' ' + (r.headers.get('server') || '')); }
-  const data = await r.json();
-  return JSON.stringify({ ok: true, src: 'adsb.lol', now: typeof data.now === 'number' ? data.now : Date.now(), ac: trimFeed(data) });
+  const why = [];
+  try {
+    const data = await getJson(FEED);
+    return JSON.stringify({ ok: true, src: 'adsb.lol', now: Date.now(), ac: trimFeed(data) });
+  } catch (e) { why.push(String(e.message || e)); }
+  try {
+    const data = await getJson(OPENSKY);
+    return JSON.stringify({ ok: true, src: 'opensky', now: Date.now(), ac: trimOpenSky(data) });
+  } catch (e) { why.push(String(e.message || e)); }
+  throw new Error(why.join('; '));
 }
 
 async function planes(request, ctx) {
@@ -131,7 +163,7 @@ async function planes(request, ctx) {
   const fresh = memo && Date.now() - memo.at < FEED_TTL * 1000;
   if (fresh) return new Response(memo.body, { headers });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://tinydfw.com/__edge/planes-v3');
+  const key = new Request('https://tinydfw.com/__edge/planes-v4');
   if (cache) {
     try {
       const hit = await cache.match(key);
@@ -151,7 +183,7 @@ async function planes(request, ctx) {
   } catch (e) {
     if (Date.now() >= downUntil) { downUntil = Date.now() + 60_000; lastWhy = String(e && e.message || e).slice(0, 120); }
     if (memo && Date.now() - memo.at < 120_000) return new Response(memo.body, { headers });
-    return new Response(JSON.stringify({ ok: false, src: 'adsb.lol', ac: [], why: String(e && e.message || e).slice(0, 120) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    return new Response(JSON.stringify({ ok: false, ac: [], why: String(e && e.message || e).slice(0, 120) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   }
 }
 
