@@ -165,11 +165,11 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   <button id="hudToggle" aria-expanded="true">hide</button>
   <h1>Tiny DFW <span class="code">KDFW</span></h1>
   <div class="row"><span>Dallas <b id="clock">--:--</b></span><span id="sky">--</span></div>
-  <div class="row mode"><button id="modeBtn" type="button" title="Switch between live and simulated traffic"><i></i><span id="modeV">Simulated</span></button><a id="credit" href="https://adsb.fi/" target="_blank" rel="noopener" hidden>Live data: adsb.fi</a></div>
+  <div class="row mode"><button id="modeBtn" type="button" title="Switch between live and simulated traffic"><i></i><span id="modeV">Simulated</span></button><a id="credit" href="https://airplanes.live/" target="_blank" rel="noopener" hidden>Live data: airplanes.live</a></div>
   <div class="more">
     <div class="row"><span>Airborne <b id="nAir">0</b></span><span>Taxiing <b id="nTaxi">0</b></span><span><span id="nGateK">At gates</span> <b id="nGate">0</b></span></div>
     <div id="atis"></div>
-    <p class="about">A tiny model of DFW: five terminals on the Skylink loop and seven runways. Planes are live from <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a> when the feed is up, and simulated when it isn't. Tap anything.</p>
+    <p class="about">A tiny model of DFW: five terminals on the Skylink loop and seven runways. Planes are live from <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a> when the feed is up, and simulated when it isn't. Tap anything.</p>
   </div>
 </section>
 
@@ -571,7 +571,7 @@ for(let i=0;i<900;i++)step(1);
 
 const simPlanes=planes;
 
-// ---------- live traffic (ADS-B from adsb.fi) ----------
+// ---------- live traffic (ADS-B from airplanes.live) ----------
 // The map is schematic, so real positions go through a piecewise mapping that pins the
 // runways to their drawn spots and stretches the terminal area to match the drawing.
 let livePref='auto';
@@ -688,31 +688,16 @@ function setMode(m){
   if(typeof updateModeUI==='function')updateModeUI();
   if(m==='live'&&!liveSeen){liveSeen=true;toast('Showing live planes around DFW');}
 }
-// adsb.fi open data: free for personal, non-commercial use at up to one request a second,
-// with credit and a link to adsb.fi. Each visitor asks once every 10 seconds.
-const FEED='https://opendata.adsb.fi/api/v3/lat/32.8972/lon/-97.0377/dist/25';
-function trimFeed(list){
-  const out=[];
-  for(const a of Array.isArray(list)?list:[]){
-    if(typeof a.lat!=='number'||typeof a.lon!=='number'||!a.hex)continue;
-    if(typeof a.seen_pos==='number'&&a.seen_pos>60)continue;
-    const ground=a.alt_baro==='ground',num=v=>typeof v==='number'?v:null;
-    out.push({hex:String(a.hex).slice(0,8),cs:String(a.flight||'').trim().slice(0,10),r:String(a.r||'').slice(0,12),t:String(a.t||'').slice(0,6),
-      desc:String(a.desc||'').slice(0,48),cat:String(a.category||'').slice(0,3),lat:a.lat,lon:a.lon,
-      alt:ground?0:(num(a.alt_baro)??num(a.alt_geom)),gnd:ground?1:0,gs:num(a.gs)||0,trk:num(a.track)??num(a.true_heading),
-      vr:num(a.baro_rate)??num(a.geom_rate)??0,age:num(a.seen_pos)||0});
-  }
-  return out;
-}
+// Live positions come from airplanes.live (free, non-commercial) through the site's own
+// /api/planes, which caches the feed at the edge so visitors share one upstream request.
 let polling=false;
 async function pollLive(){
   if(polling||document.hidden||livePref==='sim'||location.protocol==='file:')return;polling=true;
   try{
-    const r=await fetch(FEED,{headers:{accept:'application/json'},cache:'no-store',credentials:'omit'});
-    if(!r.ok)throw new Error('feed '+r.status);
-    const raw=await r.json();const j={ok:true,ac:trimFeed(raw&&raw.ac)};
+    const r=await fetch('/api/planes',{headers:{accept:'application/json'}});
+    const j=await r.json();
     if(j&&j.ok){liveFail=0;liveAt=Date.now();ingest(j);setMode(liveArr.length?'live':'sim');}
-    else if(++liveFail>=2)setMode('sim');
+    else{if(/[?&]debug/.test(location.search))toast('Live feed: '+(j&&j.why||'empty'));if(++liveFail>=2)setMode('sim');}
   }catch(e){if(/[?&]debug/.test(location.search))toast('Live feed: '+(e&&e.message||e));if(++liveFail>=2)setMode('sim');}
   polling=false;
 }
@@ -1093,7 +1078,7 @@ function updateModeUI(){
   $('credit').hidden=!live;
   $('nGateK').textContent=live?'Parked':'At gates';
   $('atis').innerHTML=live
-    ?'<span class="k">LIVE</span> Real planes within 25 NM from ADS-B, via <a href="https://adsb.fi/" target="_blank" rel="noopener" style="color:inherit">adsb.fi</a> · map is a sketch, so spots are approximate'
+    ?'<span class="k">LIVE</span> Real planes within 25 NM from ADS-B, via <a href="https://airplanes.live/" target="_blank" rel="noopener" style="color:inherit">airplanes.live</a> · map is a sketch, so spots are approximate'
     :'<span class="k">ATIS</span> South flow · landing <span class="k">17C 18R</span> · departing <span class="k">17R 18L</span> · simulated traffic';
 }
 $('modeBtn').onclick=()=>{

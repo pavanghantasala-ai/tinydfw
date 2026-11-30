@@ -83,10 +83,80 @@ function pickText(out) {
   return t.slice(0, 2000);
 }
 
+// ---------- live traffic (airplanes.live API) ----------
+// airplanes.live: free, non-commercial use, at most 1 request a second, no key.
+// We fetch once every few seconds per Cloudflare location and share the answer with
+// every visitor through the edge cache, and the site credits airplanes.live with a link.
+const FEED = 'https://api.airplanes.live/v2/point/32.8972/-97.0377/25';
+const FEED_TTL = 8; // seconds
+let memo = null; // { at, body }
+let inflight = null;
+
+function trimFeed(data) {
+  const out = [];
+  for (const a of (data && Array.isArray(data.ac)) ? data.ac : []) {
+    if (typeof a.lat !== 'number' || typeof a.lon !== 'number' || !a.hex) continue;
+    if (typeof a.seen_pos === 'number' && a.seen_pos > 60) continue;
+    const ground = a.alt_baro === 'ground';
+    out.push({
+      hex: String(a.hex).slice(0, 8),
+      cs: String(a.flight || '').trim().slice(0, 10),
+      r: String(a.r || '').slice(0, 12),
+      t: String(a.t || '').slice(0, 6),
+      desc: String(a.desc || '').slice(0, 48),
+            cat: String(a.category || '').slice(0, 3),
+      lat: a.lat, lon: a.lon,
+      alt: ground ? 0 : (typeof a.alt_baro === 'number' ? a.alt_baro : (typeof a.alt_geom === 'number' ? a.alt_geom : null)),
+      gnd: ground ? 1 : 0,
+      gs: typeof a.gs === 'number' ? a.gs : 0,
+      trk: typeof a.track === 'number' ? a.track : (typeof a.true_heading === 'number' ? a.true_heading : null),
+      vr: typeof a.baro_rate === 'number' ? a.baro_rate : (typeof a.geom_rate === 'number' ? a.geom_rate : 0),
+      age: typeof a.seen_pos === 'number' ? a.seen_pos : 0,
+    });
+  }
+  return out;
+}
+
+async function pullFeed() {
+  const r = await fetch(FEED, { headers: { accept: 'application/json' } });
+  if (!r.ok) { const t = await r.text(); const m = t.match(/<title>([^<]*)<\/title>/i); const c = t.match(/(Error|error code)[^0-9]{0,20}(\d{4})/); throw new Error('feed ' + r.status + ' ' + (m ? m[1] : '') + ' ' + (c ? c[2] : '') + ' ' + (r.headers.get('server') || '')); }
+  const data = await r.json();
+  return JSON.stringify({ ok: true, src: 'airplanes.live', now: typeof data.now === 'number' ? data.now : Date.now(), ac: trimFeed(data) });
+}
+
+async function planes(request, ctx) {
+  if (request.method !== 'GET') return json({ error: 'Use GET.' }, 405);
+  const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=5' };
+  const fresh = memo && Date.now() - memo.at < FEED_TTL * 1000;
+  if (fresh) return new Response(memo.body, { headers });
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = new Request('https://tinydfw.com/__edge/planes-v2');
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) { const body = await hit.text(); memo = { at: Date.now(), body }; return new Response(body, { headers }); }
+    } catch (e) {}
+  }
+  try {
+    if (!inflight) inflight = pullFeed().finally(() => { inflight = null; });
+    const body = await inflight;
+    memo = { at: Date.now(), body };
+    if (cache) {
+      const put = cache.put(key, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + FEED_TTL } }));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(put.catch(() => {})); else put.catch(() => {});
+    }
+    return new Response(body, { headers });
+  } catch (e) {
+    if (memo && Date.now() - memo.at < 120_000) return new Response(memo.body, { headers });
+    return new Response(JSON.stringify({ ok: false, src: 'airplanes.live', ac: [], why: String(e && e.message || e).slice(0, 120) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/chat') return chat(request, env);
+    if (url.pathname === '/api/planes') return planes(request, ctx);
     return env.ASSETS.fetch(request);
   },
 };
