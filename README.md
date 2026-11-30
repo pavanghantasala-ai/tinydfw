@@ -22,3 +22,7 @@ It needs a Workers AI binding named `AI` on the Pages project. No API keys are s
 
 Limits: 8 questions per minute per visitor (best effort), replies capped at 320 tokens, the last 6 turns
 sent as context, and the free Workers AI daily allowance (hard capped on the Free plan).
+
+## Auto-deploy
+
+The Cloudflare Pages project is linked to this repo: every push to `main` builds and deploys tinydfw.com (no build step; the repo root is the site).
