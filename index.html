@@ -656,7 +656,7 @@ function ingest(data){
     if(isNew){p={id:++uid,live:1,hex:a.hex,x:0,y:0,hdg:-Math.PI/2,cx:0,cy:0,alt:0,altT:0,v:0,dir:'live',ph:'',gate:null,city:'',i:0,nodes:null};LIVE.set(a.hex,p);}
     const before=isNew?null:[p.x,p.y];
     p.cs=(a.cs||a.r||a.hex).toUpperCase();p.al=liveAirline(a.cs||'');p.T=liveType(a.t,a.cat);
-    p.type=a.t||'';p.r=a.r||'';p.desc=a.desc||'';p.op=a.op||'';
+    p.type=a.t||'';p.r=a.r||'';p.desc=a.desc||'';
     p.lat=a.lat;p.lon=a.lon;p.fix=now-(a.age||0);p.gs=a.gs||0;p.trk=a.trk;p.vr=a.vr||0;p.gnd=!!a.gnd;p.msl=a.alt;
     p.altT=a.gnd?0:Math.max(0,(a.alt==null?2000:a.alt)-607);p.v=p.gs*.5144;p.seen=now;
     const[lat,lon]=liveFixPos(p,now),[x,y]=geo(lat,lon);
@@ -698,7 +698,7 @@ function trimFeed(list){
     if(typeof a.seen_pos==='number'&&a.seen_pos>60)continue;
     const ground=a.alt_baro==='ground',num=v=>typeof v==='number'?v:null;
     out.push({hex:String(a.hex).slice(0,8),cs:String(a.flight||'').trim().slice(0,10),r:String(a.r||'').slice(0,12),t:String(a.t||'').slice(0,6),
-      desc:String(a.desc||'').slice(0,48),op:String(a.ownOp||'').slice(0,48),cat:String(a.category||'').slice(0,3),lat:a.lat,lon:a.lon,
+      desc:String(a.desc||'').slice(0,48),cat:String(a.category||'').slice(0,3),lat:a.lat,lon:a.lon,
       alt:ground?0:(num(a.alt_baro)??num(a.alt_geom)),gnd:ground?1:0,gs:num(a.gs)||0,trk:num(a.track)??num(a.true_heading),
       vr:num(a.baro_rate)??num(a.geom_rate)??0,age:num(a.seen_pos)||0});
   }
@@ -713,7 +713,7 @@ async function pollLive(){
     const raw=await r.json();const j={ok:true,ac:trimFeed(raw&&raw.ac)};
     if(j&&j.ok){liveFail=0;liveAt=Date.now();ingest(j);setMode(liveArr.length?'live':'sim');}
     else if(++liveFail>=2)setMode('sim');
-  }catch(e){if(++liveFail>=2)setMode('sim');}
+  }catch(e){if(/[?&]debug/.test(location.search))toast('Live feed: '+(e&&e.message||e));if(++liveFail>=2)setMode('sim');}
   polling=false;
 }
 
@@ -1049,7 +1049,7 @@ function updateStrip(){
   const p=selected;if(!p)return;
   $('sCall').textContent=p.cs;
   if(p.live){
-    $('sAl').textContent=(p.al.generic?(p.op||'Aircraft'):p.al.n)+(p.type?' · '+p.type:'');
+    $('sAl').textContent=(p.al.generic?(p.T===SMALL||p.T===HELI?'Light aircraft':'Aircraft'):p.al.n)+(p.type?' · '+p.type:'');
     $('sRoute').textContent=p.desc||'Live ADS-B';
     $('sPhase').textContent=p.ph;
     $('sAlt').textContent=p.alt>5&&p.msl!=null?Math.round(p.msl/100)*100+' ft':'Ground';
