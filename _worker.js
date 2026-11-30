@@ -84,12 +84,13 @@ function pickText(out) {
 }
 
 // ---------- live traffic (adsb.lol API) ----------
-// adsb.lol: open data under the ODbL, no key needed for a few hundred requests a day per IP.
-// We fetch at most once every few seconds per Cloudflare location and share the answer with
-// every visitor through the edge cache; the site credits adsb.lol and the ODbL with links.
+// adsb.lol: open data under the ODbL. Requests carry the site's free key (the ADSBLOL_KEY
+// secret in Cloudflare, never in this repo), which allows about 1,000 requests a day, so we
+// fetch at most once every 90 seconds per Cloudflare location and share the answer with every
+// visitor through the edge cache. The site credits adsb.lol and the ODbL with links.
 const FEED = 'https://api.adsb.lol/v2/point/32.8972/-97.0377/25';
 let downUntil = 0, lastWhy = ''; // after a failure, stop asking for a minute
-const FEED_TTL = 8; // seconds
+const FEED_TTL = 90; // seconds
 let memo = null; // { at, body }
 let inflight = null;
 
@@ -118,70 +119,40 @@ function trimFeed(data) {
   return out;
 }
 
-// OpenSky Network: anonymous access is allowed, newest positions only, a daily credit budget.
-const OPENSKY = 'https://opensky-network.org/api/states/all?lamin=32.48&lomin=-97.54&lamax=33.31&lomax=-96.54&extended=1';
-const OS_CAT = { 2: 'A1', 3: 'A2', 4: 'A3', 5: 'A4', 6: 'A5', 7: 'A6', 8: 'A7' };
-function trimOpenSky(data) {
-  const out = [], now = (data && data.time) || Date.now() / 1000;
-  for (const v of (data && Array.isArray(data.states)) ? data.states : []) {
-    if (typeof v[6] !== 'number' || typeof v[5] !== 'number') continue;
-    const age = typeof v[3] === 'number' ? Math.max(0, now - v[3]) : 0;
-    if (age > 60) continue;
-    out.push({
-      hex: String(v[0] || '').slice(0, 8), cs: String(v[1] || '').trim().slice(0, 10), r: '', t: '', desc: '',
-      cat: OS_CAT[v[17]] || '', lat: v[6], lon: v[5],
-      alt: v[8] ? 0 : (typeof v[7] === 'number' ? Math.round(v[7] * 3.28084) : null), gnd: v[8] ? 1 : 0,
-      gs: typeof v[9] === 'number' ? v[9] * 1.94384 : 0, trk: typeof v[10] === 'number' ? v[10] : null,
-      vr: typeof v[11] === 'number' ? Math.round(v[11] * 196.85) : 0, age,
-    });
-  }
-  return out;
+async function pullFeed(key) {
+  const r = await fetch(FEED, { headers: { accept: 'application/json', 'x-api-key': key } });
+  if (!r.ok) throw new Error('adsb.lol ' + r.status);
+  const data = await r.json();
+  return JSON.stringify({ ok: true, src: 'adsb.lol', now: Date.now(), ac: trimFeed(data) });
 }
 
-async function getJson(url) {
-  const r = await fetch(url, { headers: { accept: 'application/json' } });
-  if (!r.ok) throw new Error(new URL(url).hostname + ' ' + r.status + ' ' + (r.headers.get('server') || ''));
-  return r.json();
-}
-
-async function pullFeed() {
-  const why = [];
-  try {
-    const data = await getJson(FEED);
-    return JSON.stringify({ ok: true, src: 'adsb.lol', now: Date.now(), ac: trimFeed(data) });
-  } catch (e) { why.push(String(e.message || e)); }
-  try {
-    const data = await getJson(OPENSKY);
-    return JSON.stringify({ ok: true, src: 'opensky', now: Date.now(), ac: trimOpenSky(data) });
-  } catch (e) { why.push(String(e.message || e)); }
-  throw new Error(why.join('; '));
-}
-
-async function planes(request, ctx) {
+async function planes(request, env, ctx) {
   if (request.method !== 'GET') return json({ error: 'Use GET.' }, 405);
-  const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=5' };
+  const key = env && env.ADSBLOL_KEY;
+  if (!key) return new Response(JSON.stringify({ ok: false, ac: [], why: 'no key yet' }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+  const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=20' };
   const fresh = memo && Date.now() - memo.at < FEED_TTL * 1000;
   if (fresh) return new Response(memo.body, { headers });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://tinydfw.com/__edge/planes-v4');
+  const ckey = new Request('https://tinydfw.com/__edge/planes-v5');
   if (cache) {
     try {
-      const hit = await cache.match(key);
+      const hit = await cache.match(ckey);
       if (hit) { const body = await hit.text(); memo = { at: Date.now(), body }; return new Response(body, { headers }); }
     } catch (e) {}
   }
   try {
     if (Date.now() < downUntil) throw new Error(lastWhy || 'feed down');
-    if (!inflight) inflight = pullFeed().finally(() => { inflight = null; });
+    if (!inflight) inflight = pullFeed(key).finally(() => { inflight = null; });
     const body = await inflight;
     memo = { at: Date.now(), body };
     if (cache) {
-      const put = cache.put(key, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + FEED_TTL } }));
+      const put = cache.put(ckey, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + FEED_TTL } }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(put.catch(() => {})); else put.catch(() => {});
     }
     return new Response(body, { headers });
   } catch (e) {
-    if (Date.now() >= downUntil) { downUntil = Date.now() + 60_000; lastWhy = String(e && e.message || e).slice(0, 120); }
+    if (Date.now() >= downUntil) { downUntil = Date.now() + 120_000; lastWhy = String(e && e.message || e).slice(0, 120); }
     if (memo && Date.now() - memo.at < 120_000) return new Response(memo.body, { headers });
     return new Response(JSON.stringify({ ok: false, ac: [], why: String(e && e.message || e).slice(0, 120) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   }
@@ -191,7 +162,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/chat') return chat(request, env);
-    if (url.pathname === '/api/planes') return planes(request, ctx);
+    if (url.pathname === '/api/planes') return planes(request, env, ctx);
     return env.ASSETS.fetch(request);
   },
 };
