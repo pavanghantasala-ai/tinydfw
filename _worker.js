@@ -120,7 +120,7 @@ function trimFeed(data) {
 
 async function pullFeed() {
   const r = await fetch(FEED, { headers: { accept: 'application/json', 'user-agent': 'tinydfw.com hobby airport map' } });
-  if (!r.ok) throw new Error('feed ' + r.status);
+  if (!r.ok) throw new Error('feed ' + r.status + ' ' + (await r.text()).slice(0, 80));
   const data = await r.json();
   return JSON.stringify({ ok: true, src: 'adsb.fi', now: typeof data.now === 'number' ? data.now : Date.now(), ac: trimFeed(data) });
 }
@@ -149,7 +149,7 @@ async function planes(request, ctx) {
     return new Response(body, { headers });
   } catch (e) {
     if (memo && Date.now() - memo.at < 120_000) return new Response(memo.body, { headers });
-    return new Response(JSON.stringify({ ok: false, src: 'adsb.fi', ac: [] }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    return new Response(JSON.stringify({ ok: false, src: 'adsb.fi', ac: [], why: String(e && e.message || e).slice(0, 120) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   }
 }
 
