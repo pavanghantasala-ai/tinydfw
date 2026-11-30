@@ -10,6 +10,10 @@ The traffic is simulated for now. Planned next steps:
 - a visitor Q&A assistant
 - DART and TEXRail trains
 
+## Tiny ATL
+
+`atl.html` (served at `/atl`) is the same idea for Hartsfield-Jackson Atlanta: the Domestic Terminal (North and South), Concourses T and A to F on the underground Plane Train, five east-west runways in west flow, MARTA and the SkyTrain. Traffic is simulated and the geometry is approximate. A small DFW | ATL switch in the top right moves between the two, and the concierge on `/atl` answers about ATL (`"airport": "atl"` in the chat request).
+
 ## Deploy
 
 It's a static site, so any static host works. tinydfw.com runs on Cloudflare Pages.
