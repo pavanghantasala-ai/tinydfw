@@ -9,7 +9,7 @@ const MAX_TOKENS = 320;        // reply length cap
 const MAX_TURNS = 6;           // conversation turns sent to the model
 const MAX_CHARS = 500;         // per message
 const RATE = { limit: 8, windowMs: 60_000 }; // per visitor IP, per isolate (best effort)
-const ALLOWED_ORIGINS = ['https://tinydfw.com', 'https://www.tinydfw.com', 'https://tinydfw.pages.dev'];
+const ALLOWED_ORIGINS = ['https://tinydfw.com', 'https://www.tinydfw.com', 'https://tinydfw.pages.dev']; // plus preview hosts *.tinydfw.pages.dev
 
 const SYSTEM = `You are "the tower", the friendly assistant on tinydfw.com.
 Tiny DFW is a small, playable model of Dallas/Fort Worth International Airport (DFW) in the browser: five terminals (A, B, C, D, E) joined by the Skylink train, seven runways, simulated arrivals and departures, day and night from Dallas time, storms that trigger ground stops, and a spotter's logbook of airlines. Traffic on the site is simulated, not live.
@@ -39,7 +39,7 @@ function limited(ip) {
 async function chat(request, env) {
   if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405);
   const origin = request.headers.get('Origin');
-  if (origin && !ALLOWED_ORIGINS.includes(origin)) return json({ error: 'Not allowed.' }, 403);
+  if (origin && !ALLOWED_ORIGINS.includes(origin) && !/^https:\/\/[a-z0-9-]+\.tinydfw\.pages\.dev$/.test(origin)) return json({ error: 'Not allowed.' }, 403);
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   if (limited(ip)) return json({ error: 'You are asking a lot of questions. Give the tower a minute.' }, 429);
   if (!env.AI) return json({ error: 'The tower is offline right now.' }, 503);

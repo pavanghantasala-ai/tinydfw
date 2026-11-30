@@ -51,20 +51,48 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
 #bar button.storm{color:#ffd9a0}
 #bar button.storm::first-letter{text-transform:uppercase}
 @media (max-width:480px){#bar{gap:2px;padding:4px}#bar button{padding:8px 8px;font-size:11.5px}#bar .wide{display:none}}
-/* ask the tower (visitor Q&A) */
-#ask{padding:12px 14px;display:flex;flex-direction:column;gap:10px;max-height:min(64vh,540px)}
-#ask h2{margin:0;font-size:17px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#ask h2 span{font:500 11px var(--mono);color:var(--amber);letter-spacing:.06em;text-transform:uppercase}
-#askLog{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:60px}
-#askLog .m{font-size:13px;line-height:1.45;padding:8px 10px;border-radius:10px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+/* ask the tower: concierge (launcher bubble, first-visit greeting, chat panel) */
+#cLaunch{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:30;display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 6px;border-radius:999px;background:var(--amber);color:var(--amber-ink);border:0;cursor:pointer;font:700 13px var(--display);box-shadow:0 8px 26px rgba(255,181,71,.35),0 2px 8px rgba(0,0,0,.4)}
+#cLaunch .ico{width:40px;height:40px;border-radius:50%;background:var(--amber-ink);display:grid;place-items:center;flex:0 0 auto}
+#cLaunch .lbl{padding-right:10px;display:none}
+#cLaunch:focus-visible,#cGreet button:focus-visible,#ask button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#cLaunch.pulse::after{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid var(--amber);opacity:0;animation:cPulse 2.2s ease-out infinite}
+@keyframes cPulse{0%{opacity:.7;transform:scale(.96)}100%{opacity:0;transform:scale(1.18)}}
+@media (min-width:1000px){#cLaunch .lbl{display:inline}#cLaunch{padding-right:8px}}
+#cGreet{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 76px);z-index:30;width:min(320px,calc(100vw - 28px));padding:14px 14px 12px;transform-origin:bottom right;animation:cIn .35s cubic-bezier(.2,.9,.3,1.2)}
+#cGreet[hidden],#cPanel[hidden],#cLaunch[hidden]{display:none}
+@keyframes cIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+#cGreet .who{display:flex;align-items:center;gap:8px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+#cGreet .who .dot{width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.18)}
+#cGreet p{margin:0 0 10px;font-size:14px;line-height:1.45}
+#cGreet .x,#ask .x{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:var(--muted);font:500 18px/1 var(--display);cursor:pointer}
+#cGreet .x:hover,#ask .x:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 12px var(--display);color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:7px 10px;cursor:pointer;text-align:left}
+.chips button:hover{border-color:rgba(255,181,71,.6);color:var(--amber)}
+#cPanel{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:31;width:min(360px,calc(100vw - 28px));animation:cIn .3s cubic-bezier(.2,.9,.3,1.1)}
+#ask{position:relative;padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;max-height:min(72vh,580px)}
+#ask h2{margin:0;padding-right:34px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px}
+#ask h2 .ico{width:30px;height:30px;border-radius:50%;background:var(--amber);display:grid;place-items:center;flex:0 0 auto}
+#ask h2 small{display:block;font:500 10.5px var(--mono);color:var(--muted);letter-spacing:.04em;margin-top:1px}
+#askLog{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:40px;overscroll-behavior:contain}
+#askLog .m{font-size:13.5px;line-height:1.45;padding:8px 10px;border-radius:10px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
 #askLog .u{align-self:flex-end;background:var(--amber);color:var(--amber-ink)}
 #askLog .a{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--line)}
 #askLog .a.err{color:var(--muted)}
+#askChips[hidden]{display:none}
 #askForm{display:flex;gap:8px}
-#askIn{flex:1;min-width:0;font:500 14px var(--display);background:rgba(0,0,0,.25);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+#askIn{flex:1;min-width:0;font:500 16px var(--display);background:rgba(0,0,0,.25);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
 #askIn:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
 #ask .fine{margin:0;font:500 10.5px var(--mono);color:var(--muted)}
-#bar button.ask{color:var(--amber)}
+@media (max-width:640px){
+  #cLaunch{bottom:calc(env(safe-area-inset-bottom,0px) + 74px);height:48px;padding:0 4px}
+  #cLaunch .ico{width:40px;height:40px}
+  #cGreet{bottom:calc(env(safe-area-inset-bottom,0px) + 132px)}
+  #cPanel{left:8px;right:8px;width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  #ask{max-height:56vh}
+}
+@media (prefers-reduced-motion:reduce){#cLaunch.pulse::after,#cGreet,#cPanel{animation:none}}
 /* flight strip */
 .sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:min(420px,calc(100vw - 24px))}
 #strip{background:var(--strip);color:var(--strip-ink);border-radius:6px;box-shadow:0 14px 40px rgba(0,0,0,.5);overflow:hidden;font-family:var(--mono)}
@@ -104,8 +132,8 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
 #log li.rare{outline:1px dashed rgba(255,181,71,.6)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);font:500 12px var(--mono);padding:8px 12px;border-radius:999px;transition:opacity .6s;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
 @media (max-width:640px){
-  #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
-  #stop{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);right:50%;transform:translateX(50%)}
+  #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 132px)}
+  #stop{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 176px);right:50%;transform:translateX(50%)}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
@@ -134,7 +162,6 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   <button id="bLight">Light<span class="v" id="lightV">Live</span></button>
   <button id="bSpeed">Speed<span class="v" id="speedV">4×</span></button>
   <button id="bHome">Recenter</button>
-  <button id="bAsk" class="ask">Ask the tower</button>
 </nav>
 
 <div id="stripWrap" class="sheet" hidden>
@@ -172,12 +199,23 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   <div style="margin-top:12px"><button class="btn" id="logClose">Close</button></div>
 </div>
 
-<div id="askWrap" class="sheet glass" hidden>
+<button id="cLaunch" class="pulse" aria-label="Ask the tower, your DFW concierge" aria-expanded="false" aria-controls="cPanel"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb547" d="M7 4h10l-1.4 5H8.4zM9 10h6l-.6 10h2.1v2h-9v-2h2.1zM11 1h2v2.2h-2z"/></svg></span><span class="lbl">Ask the tower</span></button>
+
+<div id="cGreet" class="glass" role="dialog" aria-label="Welcome from the tower" hidden>
+  <button class="x" id="cGreetX" aria-label="Dismiss">×</button>
+  <div class="who"><span class="dot"></span>The tower · DFW concierge</div>
+  <p>Welcome to Tiny DFW! I can help with terminals, Skylink, trains into Dallas or Fort Worth, airlines, or how to play.</p>
+  <div class="chips" id="cGreetChips"></div>
+</div>
+
+<div id="cPanel" class="glass" hidden>
   <div id="ask" role="dialog" aria-label="Ask the tower">
-    <h2>Ask the tower <span>AI · beta</span></h2>
-    <div id="askLog" aria-live="polite"><div class="m a">Hi! Ask me anything about DFW or Tiny DFW: terminals, Skylink, runways, airlines, getting around.</div></div>
+    <button class="x" id="askX" aria-label="Close">×</button>
+    <h2><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#2a1a00" d="M7 4h10l-1.4 5H8.4zM9 10h6l-.6 10h2.1v2h-9v-2h2.1zM11 1h2v2.2h-2z"/></svg></span><span>Ask the tower<small>DFW concierge · AI beta</small></span></h2>
+    <div id="askLog" aria-live="polite"><div class="m a">Hi! I'm the tower. Ask me anything about DFW or Tiny DFW.</div></div>
+    <div class="chips" id="askChips"></div>
     <form id="askForm" autocomplete="off">
-      <input id="askIn" maxlength="400" placeholder="Where do Qantas flights leave from?" aria-label="Your question">
+      <input id="askIn" maxlength="400" placeholder="Ask about DFW…" aria-label="Your question">
       <button class="btn primary" id="askGo" type="submit">Ask</button>
     </form>
     <p class="fine">AI answers can be wrong. Check flight times and gates with your airline.</p>
@@ -933,17 +971,26 @@ requestAnimationFrame(frame);
 <script>
 (() => {
 'use strict';
+// Concierge: greets first-time visitors, then stays as a small launcher. Remembers dismissal per browser.
 const $=id=>document.getElementById(id);
-const wrap=$('askWrap'), log=$('askLog'), form=$('askForm'), inp=$('askIn'), go=$('askGo');
+const KEY='tinydfw.concierge';
+const store={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{localStorage.setItem(KEY,v)}catch(e){}}};
+const launch=$('cLaunch'), greet=$('cGreet'), panel=$('cPanel'), log=$('askLog'), form=$('askForm'), inp=$('askIn'), go=$('askGo'), chipsBox=$('askChips');
+const QUICK=['How do I get between terminals?','Can I take a train downtown?','What can I do on this site?'];
+const small=()=>matchMedia('(max-width:640px)').matches;
 const hist=[]; let busy=false;
+function chips(box,onPick){QUICK.forEach(q=>{const b=document.createElement('button');b.type='button';b.textContent=q;b.addEventListener('click',()=>onPick(q));box.appendChild(b);});}
 function add(cls,text){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
-function open(v){wrap.hidden=!v;if(v){['log','stripWrap','infoWrap'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});setTimeout(()=>inp.focus(),30);}}
-$('bAsk').addEventListener('click',()=>open(wrap.hidden));
-addEventListener('keydown',e=>{if(e.key==='Escape')open(false);});
-['bLog'].forEach(id=>{const b=$(id);if(b)b.addEventListener('click',()=>open(false));});
-form.addEventListener('submit',async e=>{
-  e.preventDefault(); const q=inp.value.trim(); if(!q||busy) return;
-  busy=true; go.disabled=true; inp.value=''; add('u',q); hist.push({role:'user',content:q});
+function seen(){store.set('seen');launch.classList.remove('pulse');}
+function hideGreet(remember){greet.hidden=true;if(remember)seen();}
+function openPanel(v){
+  panel.hidden=!v; launch.hidden=v; launch.setAttribute('aria-expanded',String(v));
+  if(v){hideGreet(true);if(small())['log','stripWrap','infoWrap'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});if(!small())setTimeout(()=>inp.focus(),40);}
+  else launch.focus({preventScroll:true});
+}
+async function ask(q){
+  q=(q||'').trim(); if(!q||busy) return;
+  busy=true; go.disabled=true; inp.value=''; chipsBox.hidden=true; add('u',q); hist.push({role:'user',content:q});
   const wait=add('a','…');
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:hist.slice(-6)})});
@@ -952,7 +999,20 @@ form.addEventListener('submit',async e=>{
     else{wait.textContent=j.error||'The tower is busy right now. Try again in a bit.';wait.classList.add('err');hist.pop();}
   }catch(err){wait.textContent='Could not reach the tower. Check your connection and try again.';wait.classList.add('err');hist.pop();}
   busy=false; go.disabled=false; log.scrollTop=log.scrollHeight;
-});
+}
+chips($('cGreetChips'),q=>{openPanel(true);ask(q);});
+chips(chipsBox,q=>ask(q));
+launch.addEventListener('click',()=>openPanel(true));
+$('askX').addEventListener('click',()=>openPanel(false));
+$('cGreetX').addEventListener('click',()=>hideGreet(true));
+form.addEventListener('submit',e=>{e.preventDefault();ask(inp.value);});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!panel.hidden)openPanel(false);else if(!greet.hidden)hideGreet(true);});
+// On phones, a plane strip, place card or logbook takes the bottom of the screen: step aside for it.
+const mo=new MutationObserver(()=>{if(!small())return;const any=['log','stripWrap','infoWrap'].some(id=>{const e=$(id);return e&&!e.hidden;});if(any){if(!panel.hidden){panel.hidden=true;launch.hidden=false;launch.setAttribute('aria-expanded','false');}greet.hidden=true;}});
+['log','stripWrap','infoWrap'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden']});});
+// First visit: greet after the airport has had a moment to load. Returning visitors only see the launcher.
+if(store.get()==='seen') launch.classList.remove('pulse');
+else setTimeout(()=>{if(panel.hidden)greet.hidden=false;},1400);
 })();
 </script>
 </body>
