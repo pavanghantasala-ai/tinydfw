@@ -50,35 +50,40 @@ let answer = null;
 const steps = [];
 const at = (time, fn) => steps.push({ time, fn, ran: false });
 
-function setupDFW(T, C) {
+function prep(T) {
   T.setSpeed(12); T.home();
+  for (let i = 0; i < 3 && document.getElementById('lightV').textContent !== 'Day'; i++) document.getElementById('bLight').click();
+  const hud = document.getElementById('hud'), tg = document.getElementById('hudToggle');
+  if (hud && tg && !hud.classList.contains('min')) tg.click();
+}
+function setupDFW(T, C) {
+  prep(T);
   const s0 = T.cam.s;
-  const kf = [[0, 0, -650, s0 * .9], [4.5, 0, -900, s0 * 1.1], [6.2, 0, -2350, .23], [10, 0, 700, .23]];
-  let target = null, camOn = true;
-  at(0, () => {});
-  at(10.4, () => {
-    const arr = T.planes.filter(p => p.dir === 'arr' && p.alt > 0).sort((a, b) => a.alt - b.alt);
-    target = arr[0] || T.planes.find(p => p.dir === 'dep');
+  const kf = [[0, 0, -650, s0 * .9], [3.6, 0, -900, s0 * 1.1], [5.0, 0, -2350, .23], [8.4, 0, 700, .23]];
+  let camOn = true;
+  at(8.6, () => {
+    const arr = T.planes.filter(p => p.dir === 'arr' && p.alt > 300).sort((a, b) => a.alt - b.alt);
+    const tgt = arr[0] || T.planes.find(p => p.dir === 'arr' && p.alt > 0) || T.planes.find(p => p.dir === 'dep');
     camOn = false;
-    if (target) { T.openStrip(target); T.setFollow(target); }
+    if (tgt) { T.openStrip(tgt); T.setFollow(tgt); }
   });
-  at(13.0, () => { T.closeStrip(); C.openPanel(true); });
-  for (let i = 1; i <= QUESTION.length; i++) at(13.5 + i * 0.05, () => { C.inp.value = QUESTION.slice(0, i); });
+  at(11.0, () => { T.closeStrip(); C.openPanel(true); });
+  for (let i = 1; i <= QUESTION.length; i++) at(11.4 + i * 0.045, () => { C.inp.value = QUESTION.slice(0, i); });
   let wait = null;
-  at(15.6, () => { C.inp.value = ''; C.chipsBox.hidden = true; C.add('u', QUESTION); wait = C.add('a', '…'); });
-  at(17.0, () => { if (wait) wait.textContent = answer; });
-  at(20.2, () => document.getElementById('apt').classList.add('demo-hi'));
-  at(21.5, () => { done = true; });
+  at(13.2, () => { C.inp.value = ''; C.chipsBox.hidden = true; C.add('u', QUESTION); wait = C.add('a', '…'); });
+  at(14.3, () => { if (wait) wait.textContent = answer; });
+  at(17.6, () => document.getElementById('apt').classList.add('demo-hi'));
+  at(18.6, () => { done = true; });
   return tt => {
     if (camOn) { const [x, y, s] = camAt(kf, tt); T.cam.x = x; T.cam.y = y; T.cam.s = s; }
-    else if (tt < 12.2) T.cam.s = Math.exp(lerp(Math.log(.23), Math.log(.15), ease((tt - 10.4) / 1.6)));
+    else if (tt < 10.4) T.cam.s = Math.exp(lerp(Math.log(.23), Math.log(.15), ease((tt - 8.6) / 1.6)));
   };
 }
 function setupATL(T) {
-  T.setSpeed(12); T.home();
+  prep(T);
   const x0 = T.cam.x, y0 = T.cam.y, s0 = T.cam.s;
-  const kf = [[0, x0, y0, s0 * .92], [4.5, x0, y0, s0 * 1.18]];
-  at(4.5, () => { done = true; });
+  const kf = [[0, x0, y0, s0 * .92], [3.6, x0, y0, s0 * 1.15]];
+  at(3.6, () => { done = true; });
   return tt => { const [x, y, s] = camAt(kf, tt); T.cam.x = x; T.cam.y = y; T.cam.s = s; };
 }
 
