@@ -1118,7 +1118,7 @@ const mo=new MutationObserver(()=>{if(!small())return;const any=['log','stripWra
 // First visit: greet after the airport has had a moment to load. Returning visitors only see the launcher.
 window.__concierge={openPanel,add,inp,go,chipsBox,hideGreet};
 if(store.get()==='seen') launch.classList.remove('pulse');
-else setTimeout(()=>{if(panel.hidden)greet.hidden=false;},1400);
+else setTimeout(()=>{const tv=document.getElementById('travel');if(panel.hidden&&!(tv&&!tv.hidden&&matchMedia('(max-width:640px)').matches))greet.hidden=false;},1400);
 })();
 </script>
 <script src="/live.js"></script>

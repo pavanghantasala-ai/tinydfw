@@ -370,13 +370,33 @@ function conditionsText(c, A) {
   return bits.length ? '\nLive conditions (from the FAA and the National Weather Service, refreshed every few minutes): ' + bits.join(' ') : '';
 }
 
+// Upstream feeds blip now and then; serve the last good snapshot (ages bumped) for up to 90 s instead of failing.
+const goodKey = (apt) => new Request('https://cache.tinydfw.internal/livegood:' + apt);
+async function live(apt) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  try {
+    const val = await cached('live:' + apt, 8, () => liveTraffic(apt));
+    if (val.ac.length) {
+      mem.set('livegood:' + apt, { val, exp: Infinity });
+      if (cache) { try { await cache.put(goodKey(apt), new Response(JSON.stringify(val), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=120' } })); } catch (e) {} }
+    }
+    return val;
+  } catch (e) {
+    let g = mem.get('livegood:' + apt)?.val;
+    if (!g && cache) { try { const hit = await cache.match(goodKey(apt)); if (hit) g = await hit.json(); } catch (e2) {} }
+    const dt = g ? (Date.now() - g.now) / 1000 : Infinity;
+    if (dt > 90) throw e;
+    return { ...g, stale: true, ac: g.ac.map((a) => ({ ...a, age: a.age + dt })).filter((a) => a.age < 120) };
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const apt = AIRPORTS[url.searchParams.get('apt')] ? url.searchParams.get('apt') : 'dfw';
     try {
       if (url.pathname === '/api/chat') return chat(request, env);
-      if (url.pathname === '/api/live') return json(await cached('live:' + apt, 8, () => liveTraffic(apt)), 200, 5);
+      if (url.pathname === '/api/live') return json(await live(apt), 200, 5);
       if (url.pathname === '/api/conditions') return json(await conditions(apt), 200, 60);
       if (url.pathname === '/api/routes') return request.method === 'POST' ? routes(request) : json({ error: 'Use POST.' }, 405);
       if (url.pathname === '/api/flight') return flight(url);

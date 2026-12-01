@@ -254,6 +254,7 @@ async function pollLive() {
   } catch (e) {
     fails++;
     if (fails >= 2 && LIVE.on) { setOn(false); T.toast('Live feed is down. Showing simulated traffic for now.'); }
+    else if (fails === 2 && mode === 'live' && !feedOK) T.toast('Live feed is unavailable. Showing simulated traffic for now.');
     feedOK = false; paintMode();
   }
 }
