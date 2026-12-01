@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if(/[?&]demo=/.test(location.search))document.write('<script src="/demo.js"><\/script>')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A tiny, playable Dallas/Fort Worth International Airport in your browser.">
 <title>Tiny DFW</title>
@@ -973,6 +974,7 @@ function frame(now){
 }
 toastT=6;
 requestAnimationFrame(frame);
+window.__tiny={cam,home,get planes(){return planes},openStrip,closeStrip,hideSheets,setFollow:p=>{follow=p},setSpeed:v=>{timeScale=v;$('speedV').textContent=v+'×';}};
 })();
 </script>
 
@@ -1020,6 +1022,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!panel.hidden)openP
 const mo=new MutationObserver(()=>{if(!small())return;const any=['log','stripWrap','infoWrap'].some(id=>{const e=$(id);return e&&!e.hidden;});if(any){if(!panel.hidden){panel.hidden=true;launch.hidden=false;launch.setAttribute('aria-expanded','false');}greet.hidden=true;}});
 ['log','stripWrap','infoWrap'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden']});});
 // First visit: greet after the airport has had a moment to load. Returning visitors only see the launcher.
+window.__concierge={openPanel,add,inp,go,chipsBox,hideGreet};
 if(store.get()==='seen') launch.classList.remove('pulse');
 else setTimeout(()=>{if(panel.hidden)greet.hidden=false;},1400);
 })();
