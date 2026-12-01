@@ -35,7 +35,7 @@
   const saved = AIRPORTS.find((a) => a.code === store.get() && a.path);
   if (saved && saved !== here && here === AIRPORTS[0] && !qs && !/^https?:\/\/[^/]*tinydfw/.test(document.referrer)) { location.replace(saved.path); return; }
   const firstVisit = !store.get() && here === AIRPORTS[0] && !qs;
-  if (!firstVisit) store.set(here.code);
+  if (!firstVisit && !store.get()) store.set(here.code);
 
   const css = `
 #apt{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));z-index:5;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:999px;color:var(--ink);font:600 12px var(--display);cursor:pointer}
@@ -46,7 +46,7 @@
 @media (max-width:640px){#apt .city{display:none}#apt{padding-right:8px}}
 #apk{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,9,14,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:apkFade .2s ease-out}
 #apk[hidden]{display:none}
-#apk .sheet{width:min(560px,100%);max-height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--panel-solid,#121925);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;animation:apkUp .28s cubic-bezier(.2,.9,.3,1.1)}
+#apk .apk-sheet{width:min(560px,100%);max-height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--panel-solid,#121925);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;animation:apkUp .28s cubic-bezier(.2,.9,.3,1.1)}
 #apk header{padding:18px 18px 10px;position:relative}
 #apk h2{margin:0;font:800 22px var(--display);letter-spacing:-.01em}
 #apk header p{margin:4px 0 0;color:var(--muted);font-size:13px}
@@ -81,10 +81,10 @@
 #apk .empty{padding:14px 8px;color:var(--muted);font-size:13px}
 #apk footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;color:var(--muted)}
 #apk footer a{color:var(--amber);text-decoration:none;font-weight:600}
-@media (max-width:640px){#apk{align-items:flex-end;padding:0}#apk .sheet{border-radius:18px 18px 0 0;max-height:88dvh;padding-bottom:env(safe-area-inset-bottom,0px)}#apk .grid{grid-template-columns:1fr}}
+@media (max-width:640px){#apk{align-items:flex-end;padding:0}#apk .apk-sheet{border-radius:18px 18px 0 0;max-height:88dvh;padding-bottom:env(safe-area-inset-bottom,0px)}#apk .grid{grid-template-columns:1fr}}
 @keyframes apkFade{from{opacity:0}}
 @keyframes apkUp{from{opacity:0;transform:translateY(16px)}}
-@media (prefers-reduced-motion:reduce){#apk,#apk .sheet{animation:none}}`;
+@media (prefers-reduced-motion:reduce){#apk,#apk .apk-sheet{animation:none}}`;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const miles = (a, lat, lon) => { const r = Math.PI / 180, x = (a.lon - lon) * r * Math.cos(((a.lat + lat) / 2) * r), y = (a.lat - lat) * r; return Math.sqrt(x * x + y * y) * 3959; };
@@ -115,7 +115,7 @@
     built = true;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     dlg = document.createElement('div'); dlg.id = 'apk'; dlg.hidden = true;
-    dlg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="apkT">
+    dlg.innerHTML = `<div class="apk-sheet" role="dialog" aria-modal="true" aria-labelledby="apkT">
 <header><h2 id="apkT">Where are you flying?</h2><p>Live planes, weather and FAA delays, airport by airport.</p><button class="x" aria-label="Close">×</button></header>
 <div class="tools"><input type="search" placeholder="Search city or airport code" aria-label="Search airports" autocomplete="off"><button class="loc" type="button">Near me</button></div>
 <div class="list"></div>
@@ -127,7 +127,7 @@
     dlg.querySelector('.x').onclick = close;
     dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); const c = e.target.closest('.card'); if (!c) return; store.set(c.dataset.code); if (c.dataset.code === here.code) { e.preventDefault(); close(); } });
     dlg.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
       if (e.key === 'Tab') { const f = [...dlg.querySelectorAll('button,input,a[href]')]; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
     });
     const loc = dlg.querySelector('.loc');
