@@ -10,6 +10,7 @@ const MAX_TOKENS = 320;        // reply length cap
 const MAX_TURNS = 6;           // conversation turns sent to the model
 const MAX_CHARS = 500;         // per message
 const RATE = { limit: 8, windowMs: 60_000 }; // per visitor IP, per isolate (best effort)
+const LOOKUP_LIMIT = 30;       // /api/flight and /api/routes calls per visitor per minute (each page polls routes ~6/min)
 const ALLOWED_ORIGINS = ['https://tinydfw.com', 'https://www.tinydfw.com', 'https://tinydfw.pages.dev']; // plus preview hosts *.tinydfw.pages.dev
 
 const SYSTEM = `You are "the tower", the friendly assistant on tinydfw.com.
@@ -36,11 +37,11 @@ function json(obj, status = 200, maxAge = 0) {
   });
 }
 
-function limited(ip) {
-  const now = Date.now();
-  const arr = (hits.get(ip) || []).filter((t) => now - t < RATE.windowMs);
-  if (arr.length >= RATE.limit) { hits.set(ip, arr); return true; }
-  arr.push(now); hits.set(ip, arr);
+function limited(ip, bucket = 'chat', limit = RATE.limit) {
+  const now = Date.now(), k = bucket + ':' + ip;
+  const arr = (hits.get(k) || []).filter((t) => now - t < RATE.windowMs);
+  if (arr.length >= limit) { hits.set(k, arr); return true; }
+  arr.push(now); hits.set(k, arr);
   if (hits.size > 5000) hits.clear();
   return false;
 }
@@ -411,6 +412,9 @@ export default {
       if (url.pathname === '/api/chat') return chat(request, env);
       if (url.pathname === '/api/live') return json(await live(apt), 200, 5);
       if (url.pathname === '/api/conditions') return json(await conditions(apt), 200, 60);
+      if ((url.pathname === '/api/flight' || url.pathname === '/api/routes') && limited(request.headers.get('CF-Connecting-IP') || 'unknown', url.pathname, LOOKUP_LIMIT)) {
+        return json({ error: 'Too many lookups. Try again in a minute.' }, 429);
+      }
       if (url.pathname === '/api/routes') return request.method === 'POST' ? routes(request) : json({ error: 'Use POST.' }, 405);
       if (url.pathname === '/api/flight') return flight(url);
     } catch (e) {

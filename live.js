@@ -266,6 +266,7 @@ async function enrich() {
   enriching = true;
   try {
     const r = await fetch('/api/routes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cs: want }) });
+    if (!r.ok) throw new Error('routes ' + r.status);
     const d = await r.json();
     for (const cs of want) routes.set(cs, (d.routes && d.routes[cs]) || null);
     for (const p of byHex.values()) { if (p.al.ext && routes.get(p.cs)) { delete alCache[p.al.c]; p.al = airlineFor(p.cs, routes.get(p.cs)); } classify(p); }
