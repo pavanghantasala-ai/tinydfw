@@ -21,6 +21,7 @@
 <meta name="twitter:title" content="Tiny DFW: live planes, weather and delays at DFW">
 <meta name="twitter:description" content="A tiny, playable Dallas/Fort Worth airport with real planes, current weather, FAA delays and a flight finder. Free, no sign-up.">
 <meta name="twitter:image" content="https://tinydfw.com/og-dfw.jpg">
+<script src="/airports.js"></script>
 <title>Tiny DFW</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -153,12 +154,6 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
   #stop{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 176px);right:50%;transform:translateX(50%)}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
-/* airport switch (DFW | ATL), shared look on both pages */
-#apt{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:2px;padding:4px;border-radius:999px;z-index:5}
-#apt a{font:600 11px var(--mono);letter-spacing:.08em;color:var(--muted);text-decoration:none;padding:6px 9px;border-radius:999px}
-#apt a:hover{color:var(--ink)}
-#apt a[aria-current]{background:var(--amber);color:var(--amber-ink)}
-#apt a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media (min-width:641px){#stop{top:calc(env(safe-area-inset-top,0px) + 56px)}}
 @media (max-width:640px){#hud{width:calc(100vw - 160px)}}
 </style>
@@ -181,7 +176,7 @@ html,body{height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
 
 <div id="stop" hidden>Ground stop · storms</div>
 
-<nav id="apt" class="glass" aria-label="Airports"><a href="/" aria-current="page">DFW</a><a href="/atl">ATL</a></nav>
+<button id="apt" class="glass" type="button" aria-haspopup="dialog"><span class="code">DFW</span></button>
 <nav id="bar" class="glass" aria-label="Controls">
   <button id="bStorm" class="storm"><span class="wide">Summon a </span>storm</button>
   <button id="bLog">Logbook<span class="v" id="logCount">0/17</span></button>
