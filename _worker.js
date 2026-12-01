@@ -141,26 +141,30 @@ function fromAdsbLol(a) {
 
 async function liveTraffic(apt) {
   const A = AIRPORTS[apt];
-  // adsb.lol and adsb.fi both serve readsb JSON; either can be slow or unreachable from a given edge.
+  // adsb.lol and adsb.fi both serve readsb JSON and either can be slow from a given edge, so race them.
   const readsb = [
     ['adsb.lol', `https://api.adsb.lol/v2/point/${A.lat}/${A.lon}/${LIVE_NM}`],
     ['adsb.fi', `https://opendata.adsb.fi/api/v2/lat/${A.lat}/lon/${A.lon}/dist/${LIVE_NM}`],
   ];
   const errs = [];
-  for (const [src, url] of readsb) {
-    try {
-      const d = await getJSON(url, { timeout: 4000 });
-      const ac = (d.ac || d.aircraft || []).map(fromAdsbLol).filter((a) => a && a.age < 60);
-      if (ac.length) return { src, now: Date.now(), ac };
-    } catch (e) { errs.push(src + ': ' + (e.name === 'TimeoutError' ? 'timeout' : String(e.message).replace(/^https?:\/\/\S+ /, 'HTTP '))); }
-  }
+  const why = (e) => (e.name === 'TimeoutError' ? 'timeout' : String(e.message).replace(/^https?:\/\/\S+ /, 'HTTP '));
+  try {
+    return await Promise.any(readsb.map(async ([src, url]) => {
+      try {
+        const d = await getJSON(url, { timeout: 3500 });
+        const ac = (d.ac || d.aircraft || []).map(fromAdsbLol).filter((a) => a && a.age < 60);
+        if (!ac.length) throw new Error('no aircraft');
+        return { src, now: Date.now(), ac };
+      } catch (e) { errs.push(src + ': ' + why(e)); throw e; }
+    }));
+  } catch (e) {}
   // OpenSky (anonymous, 10 s resolution). State vector fields: https://openskynetwork.github.io/opensky-api/rest.html
   const dLat = LIVE_NM / 60, dLon = LIVE_NM / 60 / Math.cos((A.lat * Math.PI) / 180);
   let d;
   try {
-    d = await getJSON(`https://opensky-network.org/api/states/all?lamin=${A.lat - dLat}&lomin=${A.lon - dLon}&lamax=${A.lat + dLat}&lomax=${A.lon + dLon}`);
+    d = await getJSON(`https://opensky-network.org/api/states/all?lamin=${A.lat - dLat}&lomin=${A.lon - dLon}&lamax=${A.lat + dLat}&lomax=${A.lon + dLon}`, { timeout: 4000 });
   } catch (e) {
-    errs.push('opensky: ' + (e.name === 'TimeoutError' ? 'timeout' : String(e.message).replace(/^https?:\/\/\S+ /, 'HTTP ')));
+    errs.push('opensky: ' + why(e));
     throw Object.assign(new Error('all live sources failed'), { detail: errs });
   }
   const t = d.time || Date.now() / 1000;
@@ -393,7 +397,9 @@ async function live(apt) {
     if (!g && cache) { try { const hit = await cache.match(goodKey(apt)); if (hit) g = await hit.json(); } catch (e2) {} }
     const dt = g ? (Date.now() - g.now) / 1000 : Infinity;
     if (dt > 90) throw e;
-    return { ...g, stale: true, ac: g.ac.map((a) => ({ ...a, age: a.age + dt })).filter((a) => a.age < 120) };
+    const val = { ...g, stale: true, ac: g.ac.map((a) => ({ ...a, age: a.age + dt })).filter((a) => a.age < 120) };
+    mem.set('live:' + apt, { val, exp: Date.now() + 5000 }); // don't re-wait on dead feeds for every request
+    return val;
   }
 }
 
