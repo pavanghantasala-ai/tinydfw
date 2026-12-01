@@ -11,7 +11,11 @@ try { localStorage.setItem('tinydfw.concierge', 'seen'); } catch (e) {}
 
 // Slowed clock for the page's own animation.
 const realNow = performance.now.bind(performance), r0 = realNow();
-const vnow = () => r0 + (realNow() - r0) / S;
+// &step=10: the clock stands still and moves 1/10 s each time F9 is pressed, so every screenshot is one frame.
+const STEP = +q.get('step') || 0;
+let vt = r0;
+const vnow = STEP ? () => vt : () => r0 + (realNow() - r0) / S;
+if (STEP) addEventListener('keydown', e => { if (e.key === 'F9') { e.preventDefault(); e.stopPropagation(); vt += 1000 / STEP; } }, true);
 performance.now = vnow;
 const raf = window.requestAnimationFrame.bind(window);
 window.requestAnimationFrame = cb => raf(() => cb(vnow()));
@@ -111,6 +115,6 @@ addEventListener('load', async () => {
     if (!answer) { document.title = 'demo: no answer'; return; }
     drive = setupDFW(T, C);
   } else drive = setupATL(T);
-  setTimeout(() => { T0 = vnow(); }, 300 * S);
+  if (STEP) T0 = vnow(); else setTimeout(() => { T0 = vnow(); }, 300 * S);
 });
 })();
