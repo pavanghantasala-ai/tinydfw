@@ -32,7 +32,7 @@ sent as context, and the free Workers AI daily allowance (hard capped on the Fre
 
 | Endpoint | What | Source | Cache |
 | --- | --- | --- | --- |
-| `GET /api/live?apt=dfw\|atl` | aircraft within 30 nm | [adsb.lol](https://adsb.lol), OpenSky as fallback | 8 s |
+| `GET /api/live?apt=dfw\|atl` | aircraft within 30 nm | [adsb.lol](https://adsb.lol), then [adsb.fi](https://adsb.fi), then OpenSky | 8 s |
 | `POST /api/routes` `{"cs":["AAL1234"]}` | airline and usual route per callsign (max 40) | [adsbdb](https://www.adsbdb.com) | 6 h |
 | `GET /api/flight?apt=dfw&q=AA1234` | find a flight: live position, distance, rough ETA | adsb.lol + adsbdb | 20 s |
 | `GET /api/conditions?apt=dfw\|atl` | METAR, TAF, FAA delays/ground stops/runway config, NWS alerts | aviationweather.gov, nasstatus.faa.gov, api.weather.gov | 2 min |

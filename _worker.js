@@ -88,7 +88,7 @@ function pickText(out) {
 }
 
 // ---------- live data (no API keys) ----------
-// Aircraft: adsb.lol (ODbL), OpenSky as a fallback. Routes: adsbdb. Weather: aviationweather.gov.
+// Aircraft: adsb.lol (ODbL), then adsb.fi, then OpenSky. Routes: adsbdb. Weather: aviationweather.gov.
 // Delays: FAA NAS status. Alerts: National Weather Service. Every upstream is cached at the edge.
 const UA = 'tinydfw.com (live airport map; https://tinydfw.com)';
 const AIRPORTS = {
@@ -120,7 +120,8 @@ async function cached(key, ttl, fn) {
 }
 
 async function getJSON(url, opts = {}) {
-  const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json', ...(opts.headers || {}) }, ...opts, cf: { cacheTtl: 0 } });
+  const { timeout = 6000, ...rest } = opts;
+  const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json', ...(rest.headers || {}) }, ...rest, signal: AbortSignal.timeout(timeout), cf: { cacheTtl: 0 } });
   if (!r.ok) throw new Error(url + ' ' + r.status);
   return r.json();
 }
@@ -140,11 +141,18 @@ function fromAdsbLol(a) {
 
 async function liveTraffic(apt) {
   const A = AIRPORTS[apt];
-  try {
-    const d = await getJSON(`https://api.adsb.lol/v2/point/${A.lat}/${A.lon}/${LIVE_NM}`);
-    const ac = (d.ac || []).map(fromAdsbLol).filter((a) => a && a.age < 60);
-    return { src: 'adsb.lol', now: Date.now(), ac };
-  } catch (e) {}
+  // adsb.lol and adsb.fi both serve readsb JSON; either can be slow or unreachable from a given edge.
+  const readsb = [
+    ['adsb.lol', `https://api.adsb.lol/v2/point/${A.lat}/${A.lon}/${LIVE_NM}`],
+    ['adsb.fi', `https://opendata.adsb.fi/api/v2/lat/${A.lat}/lon/${A.lon}/dist/${LIVE_NM}`],
+  ];
+  for (const [src, url] of readsb) {
+    try {
+      const d = await getJSON(url, { timeout: 4000 });
+      const ac = (d.ac || d.aircraft || []).map(fromAdsbLol).filter((a) => a && a.age < 60);
+      if (ac.length) return { src, now: Date.now(), ac };
+    } catch (e) {}
+  }
   // OpenSky (anonymous, 10 s resolution). State vector fields: https://openskynetwork.github.io/opensky-api/rest.html
   const dLat = LIVE_NM / 60, dLon = LIVE_NM / 60 / Math.cos((A.lat * Math.PI) / 180);
   const d = await getJSON(`https://opensky-network.org/api/states/all?lamin=${A.lat - dLat}&lomin=${A.lon - dLon}&lamax=${A.lat + dLat}&lomax=${A.lon + dLon}`);
