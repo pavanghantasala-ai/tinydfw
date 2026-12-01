@@ -146,16 +146,23 @@ async function liveTraffic(apt) {
     ['adsb.lol', `https://api.adsb.lol/v2/point/${A.lat}/${A.lon}/${LIVE_NM}`],
     ['adsb.fi', `https://opendata.adsb.fi/api/v2/lat/${A.lat}/lon/${A.lon}/dist/${LIVE_NM}`],
   ];
+  const errs = [];
   for (const [src, url] of readsb) {
     try {
       const d = await getJSON(url, { timeout: 4000 });
       const ac = (d.ac || d.aircraft || []).map(fromAdsbLol).filter((a) => a && a.age < 60);
       if (ac.length) return { src, now: Date.now(), ac };
-    } catch (e) {}
+    } catch (e) { errs.push(src + ': ' + (e.name === 'TimeoutError' ? 'timeout' : String(e.message).replace(/^https?:\/\/\S+ /, 'HTTP '))); }
   }
   // OpenSky (anonymous, 10 s resolution). State vector fields: https://openskynetwork.github.io/opensky-api/rest.html
   const dLat = LIVE_NM / 60, dLon = LIVE_NM / 60 / Math.cos((A.lat * Math.PI) / 180);
-  const d = await getJSON(`https://opensky-network.org/api/states/all?lamin=${A.lat - dLat}&lomin=${A.lon - dLon}&lamax=${A.lat + dLat}&lomax=${A.lon + dLon}`);
+  let d;
+  try {
+    d = await getJSON(`https://opensky-network.org/api/states/all?lamin=${A.lat - dLat}&lomin=${A.lon - dLon}&lamax=${A.lat + dLat}&lomax=${A.lon + dLon}`);
+  } catch (e) {
+    errs.push('opensky: ' + (e.name === 'TimeoutError' ? 'timeout' : String(e.message).replace(/^https?:\/\/\S+ /, 'HTTP ')));
+    throw Object.assign(new Error('all live sources failed'), { detail: errs });
+  }
   const t = d.time || Date.now() / 1000;
   const ac = (d.states || []).filter((s) => num(s[5]) !== null && num(s[6]) !== null).map((s) => ({
     h: s[0], cs: (s[1] || '').trim(), r: '', t: '', cat: '', lat: s[6], lon: s[5],
@@ -401,7 +408,7 @@ export default {
       if (url.pathname === '/api/routes') return request.method === 'POST' ? routes(request) : json({ error: 'Use POST.' }, 405);
       if (url.pathname === '/api/flight') return flight(url);
     } catch (e) {
-      return json({ error: 'Live data is unavailable right now.' }, 502);
+      return json({ error: 'Live data is unavailable right now.', detail: e.detail }, 502);
     }
     return env.ASSETS.fetch(request);
   },
