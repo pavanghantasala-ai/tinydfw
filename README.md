@@ -18,9 +18,13 @@ Everything runs in the browser from static files plus one Cloudflare Worker. No 
 
 Planned next: departure boards, "should I leave now?", shareable flight links, gate-to-gate walk times and more airports. TSA wait times are not included because no public API was found.
 
+## Choosing an airport
+
+`airports.js` holds the airport list and the picker. First-time visitors to tinydfw.com get a "Where are you flying?" screen with search, a "Near me" button and live FAA delay badges; the choice is remembered, and the airport button in the top right reopens it. Airports without a page yet are listed as "Coming soon" and link to a prefilled GitHub issue so people can request them. To add an airport, build its page and set `path` on its entry.
+
 ## Tiny ATL
 
-`atl.html` (served at `/atl`) is the same idea for Hartsfield-Jackson Atlanta: the Domestic Terminal (North and South), Concourses T and A to F on the underground Plane Train, five east-west runways in west flow, MARTA and the SkyTrain. The geometry is approximate. A small DFW | ATL switch in the top right moves between the two, and the concierge on `/atl` answers about ATL (`"airport": "atl"` in the chat request).
+`atl.html` (served at `/atl`) is the same idea for Hartsfield-Jackson Atlanta: the Domestic Terminal (North and South), Concourses T and A to F on the underground Plane Train, five east-west runways in west flow, MARTA and the SkyTrain. The geometry is approximate. The airport picker in the top right moves between the two, and the concierge on `/atl` answers about ATL (`"airport": "atl"` in the chat request).
 
 ## Deploy
 
