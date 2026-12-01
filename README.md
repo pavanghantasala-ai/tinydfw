@@ -1,13 +1,22 @@
 # Tiny DFW
 
-A tiny, playable Dallas/Fort Worth International Airport in your browser.
+**A tiny, playable model of Dallas/Fort Worth (and Atlanta) with real planes, real weather and real FAA delays.**
 
-Open `index.html` in any modern browser. Everything is a single static file: a canvas map of DFW with terminals A to E, Skylink, seven runways, simulated arrivals and departures, day and night from Dallas time, summonable storms with ground stops, and a logbook of airlines you've spotted.
+[**tinydfw.com**](https://tinydfw.com) · [**tinydfw.com/atl**](https://tinydfw.com/atl) · [MIT license](LICENSE)
 
-Planes in the air are live when the feed is up (see below), with the simulation as a fallback and a Traffic: Live/Sim switch. Planned next steps:
+![Tiny DFW showing live American Airlines traffic around terminals A to E](demo.gif)
 
-- DART and TEXRail trains
-- TSA checkpoint wait times (no public API found yet)
+## What travellers get
+
+- **Live planes** around the airport from open ADS-B data, drawn on the tiny map with callsign, airline, aircraft type, route and a rough arrival time.
+- **Airport status at a glance:** current weather in the ATIS line, FAA ground stops and delay programs, runway configuration and NWS weather alerts.
+- **Travel panel:** Find my flight (e.g. `AA1234`), landing-soon and just-departed lists, the forecast in local time, and delays at other airports for connections.
+- **Ask the tower:** a chatbot that answers "Any delays at DFW right now?" from the same live data.
+- **Just for fun:** day and night from local time, summonable storms with ground stops, and a logbook of airlines you've spotted.
+
+Everything runs in the browser from static files plus one Cloudflare Worker. No accounts, no cookies, no API keys. If the live feed is down, the simulation takes over (`?traffic=sim` forces it).
+
+Planned next: departure boards, "should I leave now?", shareable flight links, gate-to-gate walk times and more airports. TSA wait times are not included because no public API was found.
 
 ## Tiny ATL
 
@@ -44,8 +53,33 @@ sent as context, and the free Workers AI daily allowance (hard capped on the Fre
 - The tower chatbot gets the same live conditions in its system prompt, so "Any delays at DFW right now?" is answered from FAA and NWS data.
 - Route data can be stale. Near the airport, a route that doesn't involve the airport is ignored.
 
-Local dev: `npx wrangler pages dev . --compatibility-date=2025-01-01` (the chatbot needs the `AI` binding; the live endpoints work without it).
+Local dev: `npx wrangler pages dev . --port 8788 --compatibility-date=2025-01-01` (the chatbot needs the `AI` binding; the live endpoints work without it).
 
 ## Auto-deploy
 
 The Cloudflare Pages project is linked to this repo: every push to `main` builds and deploys tinydfw.com (no build step; the repo root is the site).
+
+## Limits and security
+
+- No secrets live in this repo. Keys (for example `ADSBLOL_KEY`) and the Workers AI binding are set in the Cloudflare Pages project.
+- `/api/chat`: origin check, 8 questions per minute per visitor, input and reply length caps.
+- `/api/flight` and `/api/routes`: input validation, edge caching and 30 requests per minute per visitor. Over the limit, the Worker returns HTTP 429 with a JSON error.
+- Limits are per Worker isolate, so they are best effort.
+
+Found a security problem? Please open a [private security advisory](https://github.com/pavanghantasala-ai/tinydfw/security/advisories/new) rather than a public issue.
+
+## Contributing
+
+Issues and pull requests are welcome. Good places to start:
+
+- Fix airport geometry (gates, taxiways, runway positions) against real charts.
+- Add an airport: runway thresholds in `live.js`, coordinates and time zone in `_worker.js`, and a page like `atl.html`.
+- Improve the Travel panel on phones.
+
+To run it locally, clone the repo and run the local dev command above, then open http://localhost:8788. There is no build step. Please keep pages working without the live feed.
+
+## Credits and license
+
+Flight positions from [adsb.lol](https://adsb.lol), [adsb.fi](https://adsb.fi) and [OpenSky](https://opensky-network.org); routes from [adsbdb](https://www.adsbdb.com); weather from [aviationweather.gov](https://aviationweather.gov); airport status from the [FAA](https://nasstatus.faa.gov); alerts from the [National Weather Service](https://www.weather.gov). Not for navigation or operational use.
+
+Code is released under the [MIT license](LICENSE).
