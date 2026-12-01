@@ -74,7 +74,7 @@ function setupDFW(T, C) {
   at(11.0, () => { T.closeStrip(); C.openPanel(true); });
   for (let i = 1; i <= QUESTION.length; i++) at(11.4 + i * 0.045, () => { C.inp.value = QUESTION.slice(0, i); });
   let wait = null;
-  at(13.2, () => { C.inp.value = ''; C.chipsBox.hidden = true; C.add('u', QUESTION); wait = C.add('a', '…'); });
+  at(13.2, () => { C.inp.value = ''; C.chipsBox.hidden = true; C.add('u', QUESTION); wait = C.add('a', '\u2026'); });
   at(14.3, () => { if (wait) wait.textContent = answer; });
   at(17.6, () => document.getElementById('apt').classList.add('demo-hi'));
   at(18.6, () => { done = true; });
