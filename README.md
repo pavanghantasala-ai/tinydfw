@@ -20,7 +20,7 @@ Planned next: departure boards, "should I leave now?", shareable flight links, g
 
 ## Choosing an airport
 
-`airports.js` holds the airport list and the picker. First-time visitors to tinydfw.com get a "Where are you flying?" screen with search, a "Near me" button and live FAA delay badges; the choice is remembered, and the airport button in the top right reopens it. Airports without a page yet are listed as "Coming soon" and link to a prefilled GitHub issue so people can request them. To add an airport, build its page and set `path` on its entry.
+`airports.js` holds the airport list and the picker. First-time visitors to tinydfw.com get a "Where are you flying?" screen: big airport cards you swipe or scroll through, each with its live FAA status, plus a "Your city?" card where people can request an airport. The choice is remembered, and the airport button in the top right reopens the picker. To add an airport, build its page and set `path` (and optionally `color` and `shade`) on its entry.
 
 ## Tiny ATL
 
