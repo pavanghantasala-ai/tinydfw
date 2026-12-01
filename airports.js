@@ -23,7 +23,6 @@
     { code: 'DAL', city: 'Dallas', name: 'Dallas Love Field', st: 'TX', lat: 32.8471, lon: -96.8518 },
     { code: 'AUS', city: 'Austin', name: 'Austin–Bergstrom International', st: 'TX', lat: 30.1975, lon: -97.6664 },
   ];
-  const STATES = { TX: 'Texas', GA: 'Georgia', IL: 'Illinois', CO: 'Colorado', CA: 'California', NY: 'New York', NV: 'Nevada', NC: 'North Carolina', FL: 'Florida', AZ: 'Arizona', WA: 'Washington', NJ: 'New Jersey', MA: 'Massachusetts', MN: 'Minnesota', MI: 'Michigan', PA: 'Pennsylvania' };
   const KEY = 'tinydfw.airport';
   const REPO = 'https://github.com/pavanghantasala-ai/tinydfw';
   const norm = (p) => p.replace(/\/+$/, '').replace(/\.html$/, '').replace(/\/index$/, '') || '/';
@@ -44,106 +43,125 @@
 #apt:hover .chev{transform:translateY(1px)}
 #apt:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media (max-width:640px){#apt .city{display:none}#apt{padding-right:8px}}
-#apk{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,9,14,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:apkFade .2s ease-out}
+#apk{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,9,14,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:apkFade .2s ease-out}
 #apk[hidden]{display:none}
-#apk .apk-sheet{width:min(560px,100%);max-height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--panel-solid,#121925);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;animation:apkUp .28s cubic-bezier(.2,.9,.3,1.1)}
-#apk header{padding:18px 18px 10px;position:relative}
-#apk h2{margin:0;font:800 22px var(--display);letter-spacing:-.01em}
-#apk header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-#apk .x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.06);color:var(--ink);font-size:18px;cursor:pointer}
-#apk .tools{display:flex;gap:8px;padding:4px 18px 12px}
-#apk input{flex:1;min-width:0;font:500 15px var(--display);color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
-#apk input:focus{border-color:var(--amber)}
-#apk .loc{flex:none;font:600 12px var(--mono);color:var(--amber);background:transparent;border:1px solid rgba(255,181,71,.4);border-radius:12px;padding:0 12px;cursor:pointer}
-#apk .list{overflow:auto;padding:0 10px 10px;overscroll-behavior:contain}
-#apk h3{margin:10px 8px 6px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-#apk .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px}
-#apk .card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-decoration:none;cursor:pointer;font:inherit;transition:border-color .15s,transform .15s}
-#apk .card:hover,#apk .card:focus-visible{border-color:var(--amber);transform:translateY(-1px);outline:none}
-#apk .card.cur{border-color:var(--amber);background:rgba(255,181,71,.08)}
-#apk .card .top{display:flex;align-items:baseline;gap:8px}
-#apk .card b{font:800 20px var(--display);letter-spacing:.01em}
-#apk .card .c{font-weight:600}
-#apk .card .n{font-size:12px;color:var(--muted)}
-#apk .st{font:500 11px var(--mono);display:flex;align-items:center;gap:6px;margin-top:4px;color:var(--muted)}
-#apk .st i{width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.16)}
-#apk .st.warn i{background:var(--amber);box-shadow:0 0 0 3px rgba(255,181,71,.18)}
+#apk .apk-sheet{position:relative;width:min(580px,100%);background:var(--panel-solid,#121925);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.55);padding:22px 0 16px;outline:none;animation:apkUp .3s cubic-bezier(.2,.9,.3,1.1)}
+#apk header{padding:0 22px 16px}
+#apk .eyebrow{font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+#apk h2{margin:6px 0 0;font:800 26px/1.1 var(--display);letter-spacing:-.02em}
+#apk header p{margin:6px 0 0;color:var(--muted);font-size:14px}
+#apk .x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+#apk .board{margin:0 14px;background:#0a0e15;border:1px solid rgba(255,255,255,.06);border-radius:14px;box-shadow:inset 0 2px 12px rgba(0,0,0,.5);overflow:hidden}
+#apk .cols,#apk .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:0 14px}
+#apk .cols{padding-top:10px;padding-bottom:8px;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.35);border-bottom:1px solid rgba(255,255,255,.06)}
+#apk .cols span:nth-child(3){grid-column:3/5}
+#apk .row{min-height:68px;color:var(--ink);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.05);border-left:3px solid transparent;padding-left:11px;transition:background .15s}
+#apk .row:last-child{border-bottom:0}
+#apk a.row:hover,#apk a.row:focus-visible{background:rgba(255,181,71,.06);outline:none}
+#apk .row.cur{border-left-color:var(--amber)}
+#apk .flaps{display:flex;gap:3px;perspective:200px}
+#apk .f{position:relative;display:grid;place-items:center;width:28px;height:38px;border-radius:4px;background:linear-gradient(#1d2431 50%,#171d28 50%);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 2px 3px rgba(0,0,0,.5);font:700 21px var(--mono);color:#ffd99a;transform-origin:50% 50%}
+#apk .f::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.65)}
+#apk .f.flip{animation:apkFlip .09s ease-out}
+#apk .ask .f{color:rgba(255,255,255,.28)}
+#apk .dest{min-width:0}
+#apk .dest b{display:block;font:700 15px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apk .dest small{display:block;margin-top:2px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apk .st{font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#5fe39a;white-space:nowrap}
 #apk .st.warn{color:var(--amber)}
-#apk .row{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;color:var(--ink);text-decoration:none}
-#apk .row:hover,#apk .row:focus-visible{background:rgba(255,255,255,.05);outline:none}
-#apk .row b{font:600 12px var(--mono);letter-spacing:.06em;width:34px}
-#apk .row .c{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#apk .row .c span{color:var(--muted);font-size:12px}
-#apk .row .d{font:500 11px var(--mono);color:var(--amber)}
-#apk .row .r{font:600 11px var(--mono);color:var(--muted);white-space:nowrap}
-#apk .row:hover .r{color:var(--amber)}
-#apk .near{margin:0 8px 6px;font:500 12px var(--mono);color:var(--amber)}
-#apk .empty{padding:14px 8px;color:var(--muted);font-size:13px}
-#apk footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;color:var(--muted)}
-#apk footer a{color:var(--amber);text-decoration:none;font-weight:600}
-@media (max-width:640px){#apk{align-items:flex-end;padding:0}#apk .apk-sheet{border-radius:18px 18px 0 0;max-height:88dvh;padding-bottom:env(safe-area-inset-bottom,0px)}#apk .grid{grid-template-columns:1fr}}
+#apk .st.here{color:var(--muted)}
+#apk .go{font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--amber);white-space:nowrap;transition:transform .15s}
+#apk a.row:hover .go{transform:translateX(3px)}
+#apk .ask form{display:flex;gap:8px;min-width:0;grid-column:2/5}
+#apk .ask input{flex:1;min-width:0;font:600 14px var(--display);color:var(--ink);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;outline:none}
+#apk .ask input:focus{border-color:var(--amber)}
+#apk .ask button{border:0;cursor:pointer;background:var(--amber);color:var(--amber-ink);font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:0 14px;border-radius:10px}
+#apk .ask .dest{grid-column:2/5}
+#apk footer{padding:12px 22px 0;font:500 11px var(--mono);letter-spacing:.06em;color:var(--muted)}
+@media (max-width:640px){#apk{align-items:flex-end;padding:0}#apk .apk-sheet{border-radius:22px 22px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}#apk h2{font-size:24px}#apk .cols{display:none}#apk .row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"f d g" "f s g";row-gap:2px;padding-top:12px;padding-bottom:12px}#apk .flaps{grid-area:f}#apk .dest{grid-area:d}#apk .st{grid-area:s}#apk .go{grid-area:g}#apk .ask{grid-template-areas:"f d d"}#apk .ask form,#apk .ask .dest{grid-area:d;grid-column:auto}#apk .f{width:24px;height:34px;font-size:18px}#apk .dest small{display:none}}
+@keyframes apkFlip{from{transform:rotateX(-80deg);filter:brightness(1.6)}}
 @keyframes apkFade{from{opacity:0}}
-@keyframes apkUp{from{opacity:0;transform:translateY(16px)}}
-@media (prefers-reduced-motion:reduce){#apk,#apk .apk-sheet{animation:none}}`;
+@keyframes apkUp{from{opacity:0;transform:translateY(24px)}}
+@media (prefers-reduced-motion:reduce){#apk,#apk .apk-sheet,#apk .f.flip{animation:none}}`;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const miles = (a, lat, lon) => { const r = Math.PI / 180, x = (a.lon - lon) * r * Math.cos(((a.lat + lat) / 2) * r), y = (a.lat - lat) * r; return Math.sqrt(x * x + y * y) * 3959; };
-  const reqUrl = (a) => REPO + '/issues/new?' + new URLSearchParams({ title: 'Add ' + (a ? a.code + ' (' + a.city + ')' : 'my airport'), body: 'I would use Tiny ' + (a ? a.code : '___') + ' because...' }).toString();
+  const findAirport = (q) => { q = q.trim().toLowerCase(); return q && AIRPORTS.find((a) => a.code.toLowerCase() === q || a.city.toLowerCase() === q || (a.city + ' (' + a.code + ')').toLowerCase() === q); };
+  const reqUrl = (text) => { const a = findAirport(text); const label = a ? a.code + ' (' + a.city + ')' : text.trim(); return REPO + '/issues/new?' + new URLSearchParams({ title: 'Add ' + label, body: 'I would use Tiny ' + (a ? a.code : label) + ' because...' }).toString(); };
 
-  let faa = null, origin = null, built = false, dlg, input, list, lastFocus;
+  let faa = null, origin = null, built = false, dlg, board, sheet, lastFocus;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const flaps = (code) => '<span class="flaps" aria-hidden="true">' + [...code].map(() => '<span class="f"></span>').join('') + '</span>';
+  function flip(row, code, wait) {
+    [...row.querySelectorAll('.f')].forEach((f, j) => {
+      if (still.matches) { f.textContent = code[j]; return; }
+      let n = 4 + wait + j * 2;
+      const t = setInterval(() => {
+        f.textContent = n-- > 0 ? LETTERS[(Math.random() * 26) | 0] : code[j];
+        f.classList.remove('flip'); void f.offsetWidth; f.classList.add('flip');
+        if (n < 0) clearInterval(t);
+      }, 60);
+    });
+  }
   function status(a) {
-    if (!faa) return '';
-    const d = a === here ? faa.here[0] : faa.elsewhere.find((e) => e.apt === a.code);
-    if (d) return `<span class="st warn"><i></i>${esc(d.kind || 'Delays')}${d.avg ? ' · ' + esc(d.avg) : ''}</span>`;
-    return a.path ? '<span class="st"><i></i>Live · no FAA delays</span>' : '';
+    if (a === here) return ['here', 'You’re here'];
+    const d = faa && faa.elsewhere.find((e) => e.apt === a.code);
+    if (d) return ['warn', (d.kind || 'Delays') + (d.avg ? ' · ' + d.avg : '')];
+    return ['', faa ? 'On time' : 'Live'];
+  }
+  function paintStatus() {
+    board.querySelectorAll('a.row').forEach((r) => {
+      const a = AIRPORTS.find((x) => x.code === r.dataset.code), [k, t] = status(a), el = r.querySelector('.st');
+      const d = a === here && faa && faa.here[0];
+      el.className = 'st ' + (d ? 'warn' : k); el.textContent = d ? (d.kind || 'Delays') + (d.avg ? ' · ' + d.avg : '') : t;
+    });
   }
   function render() {
-    const q = input.value.trim().toLowerCase();
-    const match = (a) => !q || (a.code + ' ' + a.city + ' ' + a.name + ' ' + a.st + ' ' + (STATES[a.st] || '')).toLowerCase().includes(q);
-    let pool = AIRPORTS.filter(match);
-    if (origin) pool = pool.slice().sort((a, b) => miles(a, origin[0], origin[1]) - miles(b, origin[0], origin[1]));
-    const live = pool.filter((a) => a.path), soon = pool.filter((a) => !a.path);
-    const dist = (a) => (origin ? Math.round(miles(a, origin[0], origin[1])).toLocaleString() + ' mi' : '');
-    let h = '';
-    if (origin && pool.length) h += `<p class="near">Nearest to you: ${esc(pool[0].code)} · ${esc(pool[0].city)}</p>`;
-    if (live.length) h += '<h3>Live now</h3><div class="grid">' + live.map((a) => `<a class="card${a === here ? ' cur' : ''}" href="${a.path}" data-code="${a.code}"${a === here ? ' aria-current="page"' : ''}><span class="top"><b>${a.code}</b><span class="c">${esc(a.city)}</span></span><span class="n">${esc(a.name)}${origin ? ' · ' + dist(a) : ''}</span>${status(a)}</a>`).join('') + '</div>';
-    if (soon.length) h += '<h3>Coming soon</h3>' + soon.map((a) => { const s = faa && faa.elsewhere.find((e) => e.apt === a.code); return `<a class="row" href="${reqUrl(a)}" target="_blank" rel="noopener"><b>${a.code}</b><span class="c">${esc(a.city)} <span>${esc(a.name)}</span></span>${s ? `<span class="d">${esc(s.kind)}</span>` : origin ? `<span class="d" style="color:var(--muted)">${dist(a)}</span>` : ''}<span class="r">Request</span></a>`; }).join('');
-    if (!pool.length) h += `<p class="empty">No airport matches “${esc(input.value)}”. <a href="${reqUrl(null)}" target="_blank" rel="noopener" style="color:var(--amber)">Request it on GitHub</a>.</p>`;
-    list.innerHTML = h;
+    let live = AIRPORTS.filter((a) => a.path);
+    if (origin) live = live.slice().sort((a, b) => miles(a, origin[0], origin[1]) - miles(b, origin[0], origin[1]));
+    const soon = AIRPORTS.filter((a) => !a.path);
+    board.innerHTML = '<div class="cols" aria-hidden="true"><span>Code</span><span>Airport</span><span>Status</span></div>' +
+      live.map((a) => `<a class="row${a === here ? ' cur' : ''}" href="${a.path}" data-code="${a.code}"${a === here ? ' aria-current="page"' : ''} aria-label="${esc(a.code + ', ' + a.city)}">${flaps(a.code)}<span class="dest"><b>${esc(a.city)}</b><small>${esc(a.name)}${origin ? ' · ' + Math.round(miles(a, origin[0], origin[1])).toLocaleString() + ' mi' : ''}</small></span><span class="st"></span><span class="go">Board →</span></a>`).join('') +
+      `<div class="row ask">${flaps('???')}<form><input name="city" list="apkSoon" placeholder="Your city?" aria-label="Request your city or airport" autocomplete="off" required><datalist id="apkSoon">${soon.map((a) => `<option value="${esc(a.city)} (${a.code})">`).join('')}</datalist><button type="submit">Request</button></form></div>`;
+    board.querySelectorAll('a.row').forEach((r, i) => flip(r, r.dataset.code, i * 3));
+    board.querySelectorAll('.ask .f').forEach((f) => (f.textContent = '?'));
+    paintStatus();
   }
   function build() {
     built = true;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     dlg = document.createElement('div'); dlg.id = 'apk'; dlg.hidden = true;
-    dlg.innerHTML = `<div class="apk-sheet" role="dialog" aria-modal="true" aria-labelledby="apkT">
-<header><h2 id="apkT">Where are you flying?</h2><p>Live planes, weather and FAA delays, airport by airport.</p><button class="x" aria-label="Close">×</button></header>
-<div class="tools"><input type="search" placeholder="Search city or airport code" aria-label="Search airports" autocomplete="off"><button class="loc" type="button">Near me</button></div>
-<div class="list"></div>
-<footer><span>${AIRPORTS.filter((a) => a.path).length} airports live · more on the way</span><a href="${REPO}" target="_blank" rel="noopener">Help build it ↗</a></footer></div>`;
+    dlg.innerHTML = `<div class="apk-sheet" role="dialog" aria-modal="true" aria-labelledby="apkT" tabindex="-1">
+<header><div class="eyebrow">Departures</div><h2 id="apkT">Where are you flying?</h2><p>Pick an airport to watch it live.</p></header><button class="x" aria-label="Close">×</button>
+<div class="board"></div>
+<footer>${AIRPORTS.filter((a) => a.path).length} airports live · more boarding soon</footer></div>`;
     document.body.appendChild(dlg);
-    input = dlg.querySelector('input'); list = dlg.querySelector('.list');
-    input.addEventListener('input', render);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = list.querySelector('a'); if (f) f.click(); } });
+    sheet = dlg.querySelector('.apk-sheet'); board = dlg.querySelector('.board');
     dlg.querySelector('.x').onclick = close;
-    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); const c = e.target.closest('.card'); if (!c) return; store.set(c.dataset.code); if (c.dataset.code === here.code) { e.preventDefault(); close(); } });
-    dlg.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); close(); }
-      if (e.key === 'Tab') { const f = [...dlg.querySelectorAll('button,input,a[href]')]; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); const c = e.target.closest('a.row'); if (!c) return; store.set(c.dataset.code); if (c.dataset.code === here.code) { e.preventDefault(); close(); } });
+    dlg.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target, v = f.city.value, a = findAirport(v);
+      if (!v.trim()) return;
+      window.open(reqUrl(v), '_blank', 'noopener');
+      const row = f.closest('.row');
+      f.outerHTML = `<span class="dest"><b>Thanks, ${esc(a ? a.city : v.trim())} is on the list</b><small>We’ll add more airports as people ask.</small></span>`;
+      if (a) flip(row, a.code, 0);
+      sheet.focus({ preventScroll: true });
     });
-    const loc = dlg.querySelector('.loc');
-    if (!navigator.geolocation) loc.hidden = true;
-    loc.onclick = () => {
-      loc.textContent = 'Locating…';
-      navigator.geolocation.getCurrentPosition((p) => { origin = [p.coords.latitude, p.coords.longitude]; loc.textContent = 'Near me ✓'; render(); },
-        () => { loc.textContent = 'Location off'; }, { maximumAge: 600000, timeout: 8000 });
-    };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.hidden) { e.stopPropagation(); close(); } }, true);
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') { const f = [...dlg.querySelectorAll('button,input,a[href]')].filter((el) => el.offsetParent); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+    });
   }
   function open() {
     if (!built) build();
     lastFocus = document.activeElement;
-    dlg.hidden = false; input.value = ''; render();
-    if (matchMedia('(pointer:fine)').matches) input.focus(); else dlg.querySelector('.x').focus();
-    if (!faa) fetch('/api/conditions?apt=' + here.code.toLowerCase()).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.faa) { faa = d.faa; if (!dlg.hidden) render(); } }).catch(() => {});
+    dlg.hidden = false; render(); sheet.focus({ preventScroll: true });
+    if (!faa) fetch('/api/conditions?apt=' + here.code.toLowerCase()).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.faa) { faa = d.faa; if (!dlg.hidden) paintStatus(); } }).catch(() => {});
+    // Sort by distance only if the visitor already allowed location; never prompt.
+    if (!origin && navigator.permissions && navigator.geolocation) navigator.permissions.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') navigator.geolocation.getCurrentPosition((pos) => { origin = [pos.coords.latitude, pos.coords.longitude]; if (!dlg.hidden) render(); }, () => {}, { maximumAge: 600000, timeout: 8000 }); }).catch(() => {});
   }
   function close() {
     dlg.hidden = true; store.set(store.get() || here.code);
